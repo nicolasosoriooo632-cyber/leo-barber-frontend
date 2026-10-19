@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leo Barber</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #52525b; border-radius: 10px; }
+        input { caret-color: #ffffff; }
+        .fuente-barberia { font-family: 'Bebas Neue', sans-serif; letter-spacing: 2px; }
+        body {
+            background-color: #ffffff;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 24 24' fill='none' stroke='rgba(0,0,0,0.03)' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cline x1='20' y1='4' x2='8.12' y2='15.88'/%3E%3Cline x1='14.47' y1='14.48' x2='20' y2='20'/%3E%3Cline x1='8.12' y1='8.12' x2='12' y2='12'/%3E%3C/svg%3E");
+            background-size: 90px 90px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center py-10 font-sans min-h-screen">
+
+    <header class="mb-10 text-center">
+        <h1 class="text-6xl fuente-barberia text-transparent bg-clip-text bg-gradient-to-b from-gray-900 via-gray-800 to-gray-600 drop-shadow-sm">LEO BARBER</h1>
+        <p class="text-gray-500 mt-2 text-sm uppercase tracking-widest font-bold">Reserva tu turno online</p>
+    </header>
+
+    <main class="bg-neutral-950 p-8 rounded-3xl shadow-2xl w-full max-w-md border border-neutral-900" id="app-container">
+        
+        <form id="login-form" class="flex flex-col gap-6">
+            <h2 class="text-2xl font-semibold text-white text-center mb-2">Ingresar</h2>
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-medium text-gray-400 px-1">Nombre o Apodo</label>
+                <div class="relative w-full rounded-2xl bg-neutral-900 border border-neutral-800 p-4 transition-all duration-300 focus-within:border-white/50 focus-within:bg-neutral-800 shadow-inner">
+                    <input id="userName" type="text" required class="w-full bg-transparent text-white text-lg outline-none">
+                </div>
+            </div>
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-medium text-gray-400 px-1">Correo Electrónico</label>
+                <div class="relative w-full rounded-2xl bg-neutral-900 border border-neutral-800 p-4 transition-all duration-300 focus-within:border-white/50 focus-within:bg-neutral-800 shadow-inner">
+                    <input id="userEmail" type="email" required class="w-full bg-transparent text-white text-lg outline-none">
+                </div>
+            </div>
+            <button type="submit" class="w-full bg-white text-black font-bold rounded-2xl text-lg p-4 mt-2 hover:bg-gray-200 transition-all shadow-lg">
+                Entrar y ver turnos
+            </button>
+        </form>
+
+        <div id="booking-screen" class="hidden flex-col gap-4">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-white truncate max-w-[200px]" id="welcome-message">Hola</h2>
+                <button id="logout-btn" class="flex items-center gap-2 text-sm font-medium text-red-400 bg-transparent hover:bg-red-400/10 hover:text-red-300 px-3 py-2 rounded-xl transition-all cursor-pointer">
+                    <span>Salir</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                </button>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-1 px-1">Selecciona el día:</label>
+                <input id="date-picker" type="date" class="w-full bg-neutral-900 border border-neutral-800 text-white rounded-2xl p-4 focus:outline-none focus:border-white/50 mb-4 [color-scheme:dark] transition cursor-pointer shadow-inner">
+            </div>
+            <h3 class="text-sm font-medium text-gray-400 mb-2 px-1">Horarios disponibles:</h3>
+            <div class="rounded-xl border border-neutral-800 bg-neutral-900/50">
+                <div id="time-slots" class="h-72 w-full overflow-y-auto p-2 space-y-2"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // 🔴🔴🔴 AQUÍ CAMBIARÁS LA URL CUANDO SUBAS EL BACKEND A RENDER 🔴🔴🔴
+        const BACKEND_URL = "https://jena-a59s.onrender.com"; 
+
+        const HorariosDisponibles = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00"];
+
+        const loginForm = document.getElementById('login-form');
+        const bookingScreen = document.getElementById('booking-screen');
+        const welcomeMessage = document.getElementById('welcome-message');
+        const datePicker = document.getElementById('date-picker');
+        const timeSlotsContainer = document.getElementById('time-slots');
+        const logoutBtn = document.getElementById('logout-btn');
+
+        const hoy = new Date().toISOString().split('T')[0];
+        datePicker.min = hoy;
+        datePicker.value = hoy;
+
+        datePicker.addEventListener('change', renderButtons);
+
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            welcomeMessage.innerText = `Hola, ${document.getElementById('userName').value}`;
+            loginForm.classList.add('hidden');
+            bookingScreen.classList.remove('hidden');
+            bookingScreen.classList.add('flex');
+            renderButtons();
+        });
+
+        logoutBtn.addEventListener('click', function() {
+            bookingScreen.classList.add('hidden');
+            bookingScreen.classList.remove('flex');
+            loginForm.classList.remove('hidden');
+            document.getElementById('login-form').reset();
+        });
+
+        // OBTENER TURNOS DEL BACKEND REAL
+        async function renderButtons() {
+            timeSlotsContainer.innerHTML = '<p class="text-white text-center py-4">Cargando horarios...</p>'; 
+            const fechaActual = datePicker.value;
+            
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/turnos/${fechaActual}`);
+                const turnosReservados = await res.json();
+                const horasOcupadas = turnosReservados.map(t => t.time); // Extraemos solo las horas
+                
+                timeSlotsContainer.innerHTML = ''; 
+                HorariosDisponibles.forEach(time => {
+                    const isBooked = horasOcupadas.includes(time);
+                    const btn = document.createElement('button');
+                    btn.className = 'flex h-11 w-full items-center gap-2 rounded-xl px-4 transition-all duration-300 ';
+                    
+                    if (isBooked) {
+                        btn.className += 'bg-neutral-900 text-neutral-600 cursor-not-allowed border border-neutral-800';
+                        btn.disabled = true;
+                        btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-800 h-px flex-1"></div><span class="text-xs uppercase">Reservado</span>`;
+                    } else {
+                        btn.className += 'text-gray-100 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 cursor-pointer';
+                        btn.onclick = () => reservarTurno(time);
+                        btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-600 h-px flex-1"></div>`;
+                    }
+                    timeSlotsContainer.appendChild(btn);
+                });
+            } catch (error) {
+                timeSlotsContainer.innerHTML = '<p class="text-red-400 text-center py-4">Error al conectar con el servidor.</p>';
+            }
+        }
+
+        // GUARDAR TURNO EN EL BACKEND REAL
+        async function reservarTurno(time) {
+            const fechaActual = datePicker.value;
+            const name = document.getElementById('userName').value;
+            const email = document.getElementById('userEmail').value;
+            
+            if (confirm(`¿Confirmas tu turno el ${fechaActual} a las ${time}?`)) {
+                try {
+                    // Generamos un ID único combinando la fecha, hora y letras aleatorias
+                    const idUnico = `t_${Date.now()}_${Math.floor(Math.random()*1000)}`;
+                    
+                    await fetch(`${BACKEND_URL}/api/turnos`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: idUnico, time, date: fechaActual, clientName: name, email })
+                    });
+                    
+                    renderButtons(); // Recargamos para ver el turno ocupado
+                } catch (error) {
+                    alert('Error al reservar el turno. Intenta de nuevo.');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
