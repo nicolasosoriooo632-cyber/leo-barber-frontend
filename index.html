@@ -49,6 +49,20 @@ body {
         </form>
 
         <div id="booking-screen" class="hidden flex-col gap-4">
+            <!-- Título con el Precio -->
+<div class="text-center mb-6">
+    <h2 class="text-2xl font-bold text-white">Corte Clásico</h2>
+    <p class="text-green-400 text-xl font-bold">Valor: $15.000</p>
+</div>
+
+<!-- Panel de Turno Reservado (Oculto por defecto) -->
+<div id="miTurnoPanel" class="hidden bg-gray-800 border border-gray-600 p-5 rounded-xl mb-6 text-center">
+    <p class="text-white text-lg">Tenés un turno reservado para las <span id="miTurnoHora" class="font-bold text-green-400 text-xl"></span></p>
+    <p class="text-sm text-gray-400 mb-4 mt-1">Recuerda abonar los $15.000 en el local.</p>
+    <button onclick="cancelarMiTurno()" class="bg-red-600 hover:bg-red-700 transition text-white font-bold py-3 px-6 rounded-lg w-full">
+        Cancelar mi turno
+    </button>
+</div>
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-xl font-semibold text-white truncate max-w-[200px]" id="welcome-message">Hola</h2>
                 <button id="logout-btn" class="flex items-center gap-2 text-sm font-medium text-red-400 bg-transparent hover:bg-red-400/10 hover:text-red-300 px-3 py-2 rounded-xl transition-all cursor-pointer">
@@ -160,7 +174,12 @@ loginForm.addEventListener('submit', function(e) {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ id: idUnico, time, date: fechaActual, clientName: name, email })
                     });
-                    
+                    // Guardamos el ID y la hora en el celular del cliente
+localStorage.setItem('miTurnoId', idUnico);
+localStorage.setItem('miTurnoHora', time);
+
+// Mostramos el panel rojo de cancelar
+mostrarMiTurno();
                     renderButtons(); // Recargamos para ver el turno ocupado
                 } catch (error) {
                     alert('Error al reservar el turno. Intenta de nuevo.');
@@ -189,7 +208,70 @@ window.onload = function() {
         renderButtons();
     }
 };
+
+        // 1. FUNCIÓN PARA MOSTRAR EL PANEL ROJO
+function mostrarMiTurno() {
+    const horaGuardada = localStorage.getItem('miTurnoHora');
+    const panel = document.getElementById('miTurnoPanel');
+    const textoHora = document.getElementById('miTurnoHora');
     
+    if (horaGuardada && panel && textoHora) {
+        textoHora.innerText = horaGuardada;
+        panel.classList.remove('hidden');
+    } else if (panel) {
+        panel.classList.add('hidden');
+    }
+}
+
+// 2. FUNCIÓN PARA CANCELAR EL TURNO
+async function cancelarMiTurno() {
+    const confirmacion = confirm("¿Estás seguro de que querés cancelar tu turno?");
+    if (!confirmacion) return;
+
+    const idTurno = localStorage.getItem('miTurnoId');
+
+    try {
+        const response = await fetch(`${BACKEND_URL}/api/turnos/${idTurno}`, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            alert("Turno cancelado exitosamente.");
+            localStorage.removeItem('miTurnoHora');
+            localStorage.removeItem('miTurnoId'); 
+            mostrarMiTurno(); 
+            renderButtons(); 
+        } else {
+            alert("Hubo un error al cancelar. Por favor, intenta de nuevo.");
+        }
+    } catch (error) {
+        console.error("Error:", error);
+        alert("Error de conexión al intentar cancelar.");
+    }
+}
+
+// 3. CARGA AUTOMÁTICA (MANTIENE LA SESIÓN Y REVISA SI HAY TURNO)
+window.onload = function() {
+    const savedName = localStorage.getItem('barberName');
+    const savedEmail = localStorage.getItem('barberEmail');
+    
+    if (savedName && savedEmail) {
+        document.getElementById('userName').value = savedName;
+        document.getElementById('userEmail').value = savedEmail;
+        
+        const welcomeMessage = document.getElementById('welcomeMessage');
+        if(welcomeMessage) welcomeMessage.innerText = `Hola, ${savedName}`;
+        
+        document.getElementById('loginForm').classList.add('hidden');
+        const bookingScreen = document.getElementById('bookingScreen');
+        bookingScreen.classList.remove('hidden');
+        bookingScreen.classList.add('flex');
+        
+        renderButtons();
+    }
+    
+    mostrarMiTurno();
+};
     
     </script>
 </body>
