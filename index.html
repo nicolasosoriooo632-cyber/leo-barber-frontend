@@ -86,14 +86,24 @@ body {
 
         datePicker.addEventListener('change', renderButtons);
 
-        loginForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            welcomeMessage.innerText = `Hola, ${document.getElementById('userName').value}`;
-            loginForm.classList.add('hidden');
-            bookingScreen.classList.remove('hidden');
-            bookingScreen.classList.add('flex');
-            renderButtons();
-        });
+loginForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const name = document.getElementById('userName').value;
+    const email = document.getElementById('userEmail').value;
+    
+    // Guardar datos en la memoria del celular/computadora
+    localStorage.setItem('barberName', name);
+    localStorage.setItem('barberEmail', email);
+
+    // Ocultar inicio y mostrar la pantalla de turnos
+    welcomeMessage.innerText = `Hola, ${name}`;
+    loginForm.classList.add('hidden');
+    bookingScreen.classList.remove('hidden');
+    bookingScreen.classList.add('flex'); // (Solo si usabas flex en tu diseño)
+    
+    // Cargar los botones de los horarios
+    renderButtons();
+});
 
         logoutBtn.addEventListener('click', function() {
             bookingScreen.classList.add('hidden');
@@ -157,6 +167,30 @@ body {
                 }
             }
         }
+    
+    // Revisar la memoria al cargar la página para saltar el login
+window.onload = function() {
+    const savedName = localStorage.getItem('barberName');
+    const savedEmail = localStorage.getItem('barberEmail');
+    
+    // Si la memoria tiene datos guardados, entramos directamente
+    if (savedName && savedEmail) {
+        document.getElementById('userName').value = savedName;
+        document.getElementById('userEmail').value = savedEmail;
+        
+        welcomeMessage.innerText = `Hola, ${savedName}`;
+        
+        // Ocultar la pantalla de inicio y mostrar la principal
+        loginForm.classList.add('hidden');
+        bookingScreen.classList.remove('hidden');
+        bookingScreen.classList.add('flex');
+        
+        // Llamar a la base de datos para cargar los horarios
+        renderButtons();
+    }
+};
+    
+    
     </script>
 </body>
 </html>
