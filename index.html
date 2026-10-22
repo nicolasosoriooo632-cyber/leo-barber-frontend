@@ -19,6 +19,40 @@ body {
             background-size: 90px 90px;
         }
     </style>
+
+    <style>
+/* El logo de carga que elegiste */
+.loader,
+.loader:before,
+.loader:after{
+  width: 35px;
+  aspect-ratio: 1;
+  box-shadow: 0 0 0 3px inset #fff;
+  position: relative;
+  animation: 1.5s infinite 0.5s;
+  animation-name: l7-1,l7-2;
+}
+.loader:before,
+.loader:after{
+  content: "";
+  position: absolute;
+  left: calc(100% + 5px);
+  animation-delay: 1s,0s;
+}
+.loader:after{
+  left: -40px;
+  animation-delay: 0s,1s;
+}
+@keyframes l7-1 {
+  0%,55%,100%  {border-top-left-radius:0;  border-bottom-right-radius:0}
+  20%,30%      {border-top-left-radius:50%;border-bottom-right-radius:50%}
+}
+@keyframes l7-2 {
+  0%,55%,100%  {border-bottom-left-radius:0;  border-top-right-radius:0}
+  20%,30%      {border-bottom-left-radius:50%;border-top-right-radius:50%}
+}
+</style>
+    
 </head>
 <body class="flex flex-col items-center py-10 font-sans min-h-screen">
 
@@ -48,21 +82,9 @@ body {
             </button>
         </form>
 
-        <div id="booking-screen" class="hidden flex-col gap-4">
-            <!-- Título con el Precio -->
-<div class="text-center mb-6">
-    <h2 class="text-2xl font-bold text-white">Corte Clásico</h2>
-    <p class="text-green-400 text-xl font-bold">Valor: $15.000</p>
-</div>
-
-<!-- Panel de Turno Reservado (Oculto por defecto) -->
-<div id="miTurnoPanel" class="hidden bg-gray-800 border border-gray-600 p-5 rounded-xl mb-6 text-center">
-    <p class="text-white text-lg">Tenés un turno reservado para las <span id="miTurnoHora" class="font-bold text-green-400 text-xl"></span></p>
-    <p class="text-sm text-gray-400 mb-4 mt-1">Recuerda abonar los $15.000 en el local.</p>
-    <button onclick="cancelarMiTurno()" class="bg-red-600 hover:bg-red-700 transition text-white font-bold py-3 px-6 rounded-lg w-full">
-        Cancelar mi turno
-    </button>
-</div>
+<div id="booking-screen" class="hidden flex-col gap-4">
+            
+            <!-- 1. Cabecera (Saludo y Botón Salir arriba de todo) -->
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-xl font-semibold text-white truncate max-w-[200px]" id="welcome-message">Hola</h2>
                 <button id="logout-btn" class="flex items-center gap-2 text-sm font-medium text-red-400 bg-transparent hover:bg-red-400/10 hover:text-red-300 px-3 py-2 rounded-xl transition-all cursor-pointer">
@@ -70,14 +92,41 @@ body {
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                 </button>
             </div>
+
+            <!-- 2. Título con el Precio -->
+            <div class="text-center mb-2">
+                <h2 class="text-2xl font-bold text-white">Corte Clásico</h2>
+                <p class="text-green-400 text-xl font-bold">Valor: $15.000</p>
+            </div>
+
+            <!-- 3. Panel de Turno Reservado (Oculto por defecto) -->
+            <div id="miTurnoPanel" class="hidden bg-gray-800 border border-gray-600 p-5 rounded-xl mb-4 text-center">
+                <p class="text-white text-lg">Tenés un turno reservado para las <span id="miTurnoHora" class="font-bold text-green-400 text-xl"></span></p>
+                <p class="text-sm text-gray-400 mb-4 mt-1">Recuerda abonar los $15.000 en el local.</p>
+                <button onclick="cancelarMiTurno()" class="bg-red-600 hover:bg-red-700 transition text-white font-bold py-3 px-6 rounded-lg w-full">
+                    Cancelar mi turno
+                </button>
+            </div>
+
+            <!-- 4. Selector de Día -->
             <div>
                 <label class="block text-sm font-medium text-gray-400 mb-1 px-1">Selecciona el día:</label>
                 <input id="date-picker" type="date" class="w-full bg-neutral-900 border border-neutral-800 text-white rounded-2xl p-4 focus:outline-none focus:border-white/50 mb-4 [color-scheme:dark] transition cursor-pointer shadow-inner">
             </div>
+
+            <!-- 5. Pantalla de Carga de Turnos -->
+            <div id="loadingMensaje" class="hidden flex flex-col items-center justify-center py-10">
+                <div class="loader mb-10"></div>
+                <p class="text-white text-lg font-bold mt-4">Buscando horarios disponibles...</p>
+                <p class="text-gray-400 text-sm text-center mt-2">El servidor se está iniciando. Esto puede tomar hasta un minuto, ¡gracias por esperar!</p>
+            </div>
+            
+            <!-- 6. Contenedor de Horarios -->
             <h3 class="text-sm font-medium text-gray-400 mb-2 px-1">Horarios disponibles:</h3>
             <div class="rounded-xl border border-neutral-800 bg-neutral-900/50">
                 <div id="time-slots" class="h-72 w-full overflow-y-auto p-2 space-y-2"></div>
             </div>
+
         </div>
     </main>
 
@@ -126,37 +175,43 @@ loginForm.addEventListener('submit', function(e) {
             document.getElementById('login-form').reset();
         });
 
-        // OBTENER TURNOS DEL BACKEND REAL
-        async function renderButtons() {
-            timeSlotsContainer.innerHTML = '<p class="text-white text-center py-4">Cargando horarios...</p>'; 
-            const fechaActual = datePicker.value;
+// OBTENER TURNOS DEL BACKEND REAL
+async function renderButtons() {
+    // 1. Mostrar el loader y limpiar los botones viejos
+    document.getElementById('loadingMensaje').classList.remove('hidden');
+    timeSlotsContainer.innerHTML = ''; 
+    
+    const fechaActual = datePicker.value;
+    
+    try {
+        const res = await fetch(`${BACKEND_URL}/api/turnos/${fechaActual}`);
+        const turnosReservados = await res.json();
+        const horasOcupadas = turnosReservados.map(t => t.time); // Extraemos solo las horas
+        
+        timeSlotsContainer.innerHTML = ''; 
+        HorariosDisponibles.forEach(time => {
+            const isBooked = horasOcupadas.includes(time);
+            const btn = document.createElement('button');
+            btn.className = 'flex h-11 w-full items-center gap-2 rounded-xl px-4 transition-all duration-300 ';
             
-            try {
-                const res = await fetch(`${BACKEND_URL}/api/turnos/${fechaActual}`);
-                const turnosReservados = await res.json();
-                const horasOcupadas = turnosReservados.map(t => t.time); // Extraemos solo las horas
-                
-                timeSlotsContainer.innerHTML = ''; 
-                HorariosDisponibles.forEach(time => {
-                    const isBooked = horasOcupadas.includes(time);
-                    const btn = document.createElement('button');
-                    btn.className = 'flex h-11 w-full items-center gap-2 rounded-xl px-4 transition-all duration-300 ';
-                    
-                    if (isBooked) {
-                        btn.className += 'bg-neutral-900 text-neutral-600 cursor-not-allowed border border-neutral-800';
-                        btn.disabled = true;
-                        btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-800 h-px flex-1"></div><span class="text-xs uppercase">Reservado</span>`;
-                    } else {
-                        btn.className += 'text-gray-100 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 cursor-pointer';
-                        btn.onclick = () => reservarTurno(time);
-                        btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-600 h-px flex-1"></div>`;
-                    }
-                    timeSlotsContainer.appendChild(btn);
-                });
-            } catch (error) {
-                timeSlotsContainer.innerHTML = '<p class="text-red-400 text-center py-4">Error al conectar con el servidor.</p>';
+            if (isBooked) {
+                btn.className += 'bg-neutral-900 text-neutral-600 cursor-not-allowed border border-neutral-800';
+                btn.disabled = true;
+                btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-800 h-px flex-1"></div><span class="text-xs uppercase">Reservado</span>`;
+            } else {
+                btn.className += 'text-gray-100 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 cursor-pointer';
+                btn.onclick = () => reservarTurno(time);
+                btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-600 h-px flex-1"></div>`;
             }
-        }
+            timeSlotsContainer.appendChild(btn);
+        });
+    } catch (error) {
+        timeSlotsContainer.innerHTML = '<p class="text-red-400 text-center py-4">Error al conectar con el servidor.</p>';
+    } finally {
+        // 2. Ocultar el loader animado cuando la carga termina (sea un éxito o un error)
+        document.getElementById('loadingMensaje').classList.add('hidden');
+    }
+}
 
         // GUARDAR TURNO EN EL BACKEND REAL
         async function reservarTurno(time) {
