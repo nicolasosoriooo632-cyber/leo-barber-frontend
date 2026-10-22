@@ -168,20 +168,39 @@
             }
         }
 
-// 3. CARGAR HORARIOS
+// 3. CARGAR HORARIOS Y RECUPERAR TURNOS PERDIDOS
         async function renderButtons() {
             const loadingMensaje = document.getElementById('loadingMensaje');
             if(loadingMensaje) {
                 loadingMensaje.classList.remove('hidden');
-                loadingMensaje.classList.add('flex'); // <-- Devuelve el centrado
+                loadingMensaje.classList.add('flex');
             }
             
             timeSlots.innerHTML = ''; 
             const fechaActual = datePicker.value;
             
+            // Sabemos el email de quien está usando el celular ahora mismo
+            const miEmail = localStorage.getItem('barberEmail'); 
+            
             try {
                 const res = await fetch(`${BACKEND_URL}/api/turnos/${fechaActual}`);
                 const turnosReservados = await res.json();
+                
+                // LA MAGIA: El sistema busca si en los turnos de este día está tu email
+                const miTurnoEnBD = turnosReservados.find(t => t.email === miEmail);
+                
+                if (miTurnoEnBD) {
+                    // Si tenés turno, lo devuelve a la memoria del celular y muestra el panel rojo
+                    localStorage.setItem('miTurnoId', miTurnoEnBD.id);
+                    localStorage.setItem('miTurnoHora', miTurnoEnBD.time);
+                    mostrarMiTurno();
+                } else {
+                    // Si no tenés turno hoy, limpia la memoria y oculta el panel
+                    localStorage.removeItem('miTurnoHora');
+                    localStorage.removeItem('miTurnoId');
+                    mostrarMiTurno();
+                }
+
                 const horasOcupadas = turnosReservados.map(t => t.time); 
                 
                 timeSlots.innerHTML = ''; 
@@ -192,9 +211,18 @@
                     btn.className = 'flex h-11 w-full items-center gap-2 rounded-xl px-4 transition-all duration-300 ';
                     
                     if (isBooked) {
+                        // Verifica si este turno específico es el tuyo
+                        const esMiTurno = miTurnoEnBD && miTurnoEnBD.time === time;
+                        
                         btn.className += 'bg-[#1a1a1a] text-neutral-600 cursor-not-allowed border border-neutral-800';
                         btn.disabled = true;
-                        btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-800 h-px flex-1"></div><span class="text-xs uppercase">Reservado</span>`;
+                        
+                        // Si el turno es tuyo, te lo resalta en verde. Si es de otro, dice "Reservado".
+                        if (esMiTurno) {
+                            btn.innerHTML = `<span class="font-medium text-green-500">${time}</span><div class="bg-green-900/30 h-px flex-1"></div><span class="text-xs uppercase text-green-500 font-bold">Tu turno</span>`;
+                        } else {
+                            btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-800 h-px flex-1"></div><span class="text-xs uppercase">Reservado</span>`;
+                        }
                     } else {
                         btn.className += 'text-gray-100 bg-[#1a1a1a] hover:bg-neutral-800 border border-neutral-700 cursor-pointer';
                         btn.onclick = () => reservarTurno(time);
@@ -207,13 +235,10 @@
             } finally {
                 if(loadingMensaje) {
                     loadingMensaje.classList.remove('flex');
-                    loadingMensaje.classList.add('hidden'); // <-- Lo vuelve a ocultar limpiamente
+                    loadingMensaje.classList.add('hidden');
                 }
             }
         }
-
-        datePicker.addEventListener('change', renderButtons);
-
         // 4. RESERVAR TURNO
         async function reservarTurno(time) {
             const name = localStorage.getItem('barberName');
