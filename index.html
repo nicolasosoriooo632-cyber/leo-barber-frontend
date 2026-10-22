@@ -250,8 +250,9 @@ async function cancelarMiTurno() {
     }
 }
 
-// 3. CARGA AUTOMÁTICA (MANTIENE LA SESIÓN Y REVISA SI HAY TURNO)
-window.onload = function() {
+// ARRANQUE DEFINITIVO: Revisa sesión y turnos al recargar
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Revisamos si el cliente ya había puesto sus datos
     const savedName = localStorage.getItem('barberName');
     const savedEmail = localStorage.getItem('barberEmail');
     
@@ -262,16 +263,21 @@ window.onload = function() {
         const welcomeMessage = document.getElementById('welcomeMessage');
         if(welcomeMessage) welcomeMessage.innerText = `Hola, ${savedName}`;
         
-        document.getElementById('loginForm').classList.add('hidden');
-        const bookingScreen = document.getElementById('bookingScreen');
-        bookingScreen.classList.remove('hidden');
-        bookingScreen.classList.add('flex');
+        const loginForm = document.getElementById('loginForm');
+        if(loginForm) loginForm.classList.add('hidden');
         
-        renderButtons();
+        const bookingScreen = document.getElementById('bookingScreen');
+        if(bookingScreen) {
+            bookingScreen.classList.remove('hidden');
+            bookingScreen.classList.add('flex');
+        }
+        
+        renderButtons(); // Carga los horarios
     }
     
-    mostrarMiTurno();
-};
+    // 2. ¡LA LÍNEA MÁGICA! Revisa si tiene turno y muestra el panel de cancelar
+    mostrarMiTurno(); 
+});
     
     </script>
 </body>
