@@ -50,6 +50,24 @@
         </div>
 
     <script>
+       
+        // Función para verificar la contraseña del peluquero
+function verificarClave() {
+    const claveIngresada = document.getElementById('claveBarbero').value;
+    const claveCorrecta = "LeoBarber2026"; // <-- CAMBIA ESTO POR LA CONTRASEÑA QUE QUIERAS DARLE
+    
+    if (claveIngresada === claveCorrecta) {
+        // Ocultamos el candado y mostramos el panel
+        document.getElementById('pantallaBloqueo').classList.add('hidden');
+        document.getElementById('panelAdministrador').classList.remove('hidden');
+        
+        // Si tienes una función que carga los turnos de la base de datos (ej: cargarTurnos()), 
+        // puedes llamarla aquí para que se carguen apenas pone la clave.
+    } else {
+        alert("Contraseña incorrecta. Acceso denegado.");
+    }
+}
+        
         // 🔴🔴🔴 AQUÍ CAMBIARÁS LA URL CUANDO SUBAS EL BACKEND A RENDER 🔴🔴🔴
         const BACKEND_URL = "https://jena-a59s.onrender.com"; 
         
