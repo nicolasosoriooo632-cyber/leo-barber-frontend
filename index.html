@@ -85,14 +85,17 @@
             </button>
         </div>
 
-        <!-- Selector de Día -->
-        <div class="mb-4 shrink-0">
+       <!-- Selector de Día -->
+        <div class="mb-4 shrink-0 w-full">
             <label class="block text-xs font-medium text-gray-400 mb-2 px-1">Selecciona el día:</label>
-            <input id="datePicker" type="date" class="w-full bg-[#1a1a1a] border border-neutral-800 text-white rounded-xl p-3 focus:outline-none [color-scheme:dark] shadow-inner text-sm">
+            <!-- La "caja fuerte" que envuelve al input -->
+            <div class="w-full overflow-hidden rounded-xl border border-neutral-800 bg-[#1a1a1a] px-3">
+                <input id="datePicker" type="date" class="w-full max-w-full bg-transparent text-white py-3 focus:outline-none [color-scheme:dark] text-sm border-none outline-none">
+            </div>
         </div>
 
         <!-- Pantalla de Carga -->
-        <div id="loadingMensaje" class="hidden flex-col items-center justify-center py-6 shrink-0">
+        <div id="loadingMensaje" class="hidden w-full flex-col items-center justify-center py-8 shrink-0">
             <div class="loader mb-6"></div>
             <p class="text-white text-sm font-bold mt-4">Buscando horarios...</p>
         </div>
