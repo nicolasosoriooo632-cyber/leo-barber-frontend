@@ -168,10 +168,13 @@
             }
         }
 
-        // 3. CARGAR HORARIOS
+// 3. CARGAR HORARIOS
         async function renderButtons() {
             const loadingMensaje = document.getElementById('loadingMensaje');
-            if(loadingMensaje) loadingMensaje.classList.remove('hidden');
+            if(loadingMensaje) {
+                loadingMensaje.classList.remove('hidden');
+                loadingMensaje.classList.add('flex'); // <-- Devuelve el centrado
+            }
             
             timeSlots.innerHTML = ''; 
             const fechaActual = datePicker.value;
@@ -202,7 +205,10 @@
             } catch (error) {
                 timeSlots.innerHTML = '<p class="text-red-400 text-center py-4 text-sm">Error al conectar con el servidor.</p>';
             } finally {
-                if(loadingMensaje) loadingMensaje.classList.add('hidden');
+                if(loadingMensaje) {
+                    loadingMensaje.classList.remove('flex');
+                    loadingMensaje.classList.add('hidden'); // <-- Lo vuelve a ocultar limpiamente
+                }
             }
         }
 
