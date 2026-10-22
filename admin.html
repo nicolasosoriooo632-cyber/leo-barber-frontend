@@ -55,124 +55,114 @@
     </div>
     
     <script>
-       
-// 1. Al recargar la página, revisamos si la pestaña ya estaba abierta y autorizada
-document.addEventListener('DOMContentLoaded', function() {
-    if (sessionStorage.getItem('adminLogueado') === 'true') {
-        document.getElementById('pantallaBloqueo').classList.add('hidden');
-        document.getElementById('panelAdministrador').classList.remove('hidden');
+        // LA CONEXIÓN A TU SERVIDOR
+        const BACKEND_URL = 'https://jena-1.onrender.com';
         
-        // ATENCIÓN: Si tienes una función para cargar los turnos del admin ponla aquí. 
-        // Ejemplo: cargarTurnosAdmin();
-    }
-});
+        // 1. ARRANQUE: Revisa si el admin ya puso la contraseña antes
+        document.addEventListener('DOMContentLoaded', function() {
+            if (sessionStorage.getItem('adminLogueado') === 'true') {
+                document.getElementById('pantallaBloqueo').classList.add('hidden');
+                
+                const panel = document.getElementById('panelAdministrador');
+                panel.classList.remove('hidden');
+                panel.classList.add('flex'); 
+                
+                // Configurar fecha de hoy y buscar turnos
+                const adminDate = document.getElementById('admin-date');
+                if(adminDate) {
+                    adminDate.value = new Date().toISOString().split('T')[0];
+                    adminDate.addEventListener('change', cargarTurnosAdmin);
+                    cargarTurnosAdmin();
+                }
+            }
+        });
 
-// 2. Función para verificar la contraseña y guardar la sesión temporal
-function verificarClave() {
-    const claveIngresada = document.getElementById('claveBarbero').value;
-    const claveCorrecta = "LeoBarber2026"; // <-- PON TU CONTRASEÑA AQUÍ
-    
-    if (claveIngresada === claveCorrecta) {
-        // sessionStorage guarda el acceso SOLO hasta que se cierra la página
-        sessionStorage.setItem('adminLogueado', 'true');
-        
-        document.getElementById('pantallaBloqueo').classList.add('hidden');
-        document.getElementById('panelAdministrador').classList.remove('hidden');
-        
-        // ATENCIÓN: Si tienes una función para cargar los turnos del admin ponla aquí.
-        // Ejemplo: cargarTurnosAdmin();
-    } else {
-        alert("Contraseña incorrecta. Acceso denegado.");
-    }
-}
-        
-        // 🔴🔴🔴 AQUÍ CAMBIARÁS LA URL CUANDO SUBAS EL BACKEND A RENDER 🔴🔴🔴
-        const BACKEND_URL = "https://jena-a59s.onrender.com"; 
-        
-        const datePicker = document.getElementById('admin-date-picker');
-        const slotsContainer = document.getElementById('admin-time-slots');
-        let turnosDelDia = []; // Guardaremos los turnos temporalmente aquí
+        // 2. INGRESAR CON CONTRASEÑA
+        function verificarClave() {
+            const claveIngresada = document.getElementById('claveBarbero').value;
+            const claveCorrecta = "LeoBarber2026"; // <-- TU CONTRASEÑA
+            
+            if (claveIngresada === claveCorrecta) {
+                sessionStorage.setItem('adminLogueado', 'true');
+                
+                document.getElementById('pantallaBloqueo').classList.add('hidden');
+                
+                const panel = document.getElementById('panelAdministrador');
+                panel.classList.remove('hidden');
+                panel.classList.add('flex');
+                
+                const adminDate = document.getElementById('admin-date');
+                if(adminDate) {
+                    adminDate.value = new Date().toISOString().split('T')[0];
+                    adminDate.addEventListener('change', cargarTurnosAdmin);
+                    cargarTurnosAdmin();
+                }
+            } else {
+                alert("Contraseña incorrecta. Acceso denegado.");
+            }
+        }
 
-        const hoy = new Date().toISOString().split('T')[0];
-        datePicker.value = hoy;
-        datePicker.addEventListener('change', renderAdminSlots);
-
-        // LEER TURNOS DEL BACKEND REAL
-        async function renderAdminSlots() {
-            slotsContainer.innerHTML = '<p class="text-white text-center py-4">Cargando agenda...</p>'; 
-            const fechaSeleccionada = datePicker.value;
+        // 3. BUSCAR LOS TURNOS EN LA BASE DE DATOS
+        async function cargarTurnosAdmin() {
+            const adminDate = document.getElementById('admin-date');
+            const adminTurnos = document.getElementById('admin-turnos');
+            if (!adminDate || !adminTurnos) return;
+            
+            const fecha = adminDate.value;
+            adminTurnos.innerHTML = '<p class="text-gray-400 text-sm mt-4">Buscando turnos...</p>';
 
             try {
-                const res = await fetch(`${BACKEND_URL}/api/turnos/${fechaSeleccionada}`);
-                turnosDelDia = await res.json();
-                turnosDelDia.sort((a, b) => a.time.localeCompare(b.time));
+                const res = await fetch(`${BACKEND_URL}/api/turnos/${fecha}`);
+                const turnos = await res.json();
 
-                if (turnosDelDia.length === 0) {
-                    slotsContainer.innerHTML = `<div class="flex flex-col items-center justify-center py-10 text-neutral-500"><p>No hay turnos reservados.</p></div>`;
+                adminTurnos.innerHTML = ''; // Limpiamos la caja
+
+                if (turnos.length === 0) {
+                    adminTurnos.innerHTML = '<p class="text-gray-500 text-sm text-center mt-4">No hay turnos reservados.</p>';
                     return;
                 }
 
-                slotsContainer.innerHTML = '';
-                turnosDelDia.forEach(turno => {
+                // Ordenar de más temprano a más tarde
+                turnos.sort((a, b) => a.time.localeCompare(b.time));
+
+                // Crear las tarjetas para cada cliente
+                turnos.forEach(turno => {
                     const div = document.createElement('div');
-                    div.className = 'flex flex-col md:flex-row md:items-center justify-between gap-4 bg-neutral-800/80 hover:bg-neutral-800 p-4 rounded-xl border border-neutral-700/50 transition-all';
+                    div.className = 'w-full bg-[#1a1a1a] border border-neutral-800 rounded-xl p-4 mb-3 flex flex-col shrink-0 shadow-inner';
                     div.innerHTML = `
-                        <div class="flex items-center gap-4">
-                            <div class="bg-neutral-950 text-white font-bold text-lg px-4 py-2 rounded-lg border border-neutral-800 min-w-[80px] text-center">${turno.time}</div>
-                            <div>
-                                <h3 class="text-white font-medium text-lg leading-tight">${turno.clientName}</h3>
-                                <p class="text-neutral-400 text-sm">${turno.email}</p>
-                            </div>
+                        <div class="flex justify-between items-center border-b border-neutral-800 pb-2 mb-2">
+                            <span class="text-green-400 font-bold text-xl">${turno.time}</span>
+                            <button onclick="eliminarTurnoAdmin('${turno.id}')" class="text-red-400 hover:text-white text-[10px] font-bold uppercase tracking-widest bg-red-500/10 hover:bg-red-600 px-3 py-1.5 rounded-lg transition-all border border-red-900/50">
+                                Borrar
+                            </button>
                         </div>
-                        <div class="flex items-center gap-2 w-full md:w-auto mt-2 md:mt-0">
-                            <button onclick="modificarTurno('${turno.id}', '${turno.time}')" class="flex-1 md:flex-none text-sm text-gray-300 bg-white/5 hover:bg-white hover:text-black px-4 py-2.5 rounded-lg transition-all border border-transparent hover:border-white/10">Modificar</button>
-                            <button onclick="cancelarTurno('${turno.id}')" class="flex-1 md:flex-none text-sm text-red-400 bg-red-400/10 hover:bg-red-400 hover:text-white px-4 py-2.5 rounded-lg transition-all">Cancelar</button>
+                        <div>
+                            <p class="text-white text-sm font-bold uppercase">${turno.clientName}</p>
+                            <p class="text-gray-400 text-xs mt-0.5">${turno.email}</p>
                         </div>
                     `;
-                    slotsContainer.appendChild(div);
+                    adminTurnos.appendChild(div);
                 });
+
             } catch (error) {
-                slotsContainer.innerHTML = '<p class="text-red-400 text-center py-4">Error conectando al servidor.</p>';
+                adminTurnos.innerHTML = '<p class="text-red-400 text-sm text-center mt-4">Error al cargar los turnos.</p>';
             }
         }
 
-        // MODIFICAR TURNO EN EL BACKEND
-        async function modificarTurno(idTurno, oldTime) {
-            const cliente = turnosDelDia.find(t => t.id === idTurno);
-            const nuevoHorario = prompt(`Modificando turno de ${cliente.clientName}\nIngresa el nuevo horario:`, oldTime);
+        // 4. BORRAR UN TURNO (LIBERAR HORARIO)
+        async function eliminarTurnoAdmin(id) {
+            if(!confirm('¿Seguro que querés ELIMINAR este turno? El horario volverá a estar disponible para los clientes.')) return;
             
-            if (nuevoHorario && nuevoHorario.trim() !== "" && nuevoHorario !== oldTime) {
-                const horarioLimpio = nuevoHorario.trim();
-                const ocupado = turnosDelDia.find(t => t.time === horarioLimpio && t.id !== idTurno);
-                
-                if(ocupado) {
-                    alert('Este horario ya está ocupado. El cruce automático está desactivado por seguridad de la base de datos.');
-                    return;
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/turnos/${id}`, { method: 'DELETE' });
+                if(res.ok) {
+                    cargarTurnosAdmin(); // Recarga la lista automáticamente
+                } else {
+                    alert('Hubo un problema al borrar el turno.');
                 }
-
-                try {
-                    await fetch(`${BACKEND_URL}/api/turnos/${idTurno}`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ time: horarioLimpio })
-                    });
-                    renderAdminSlots();
-                } catch (error) { alert('Error al modificar'); }
+            } catch (error) {
+                alert('Error de conexión con el servidor.');
             }
         }
-
-        // ELIMINAR TURNO EN EL BACKEND
-        async function cancelarTurno(idTurno) {
-            const cliente = turnosDelDia.find(t => t.id === idTurno);
-            if (confirm(`¿Cancelar el turno de ${cliente.clientName} a las ${cliente.time}?`)) {
-                try {
-                    await fetch(`${BACKEND_URL}/api/turnos/${idTurno}`, { method: 'DELETE' });
-                    renderAdminSlots();
-                } catch (error) { alert('Error al eliminar'); }
-            }
-        }
-
-        renderAdminSlots();
-    </script>
-</body>
+    </script></body>
 </html>
