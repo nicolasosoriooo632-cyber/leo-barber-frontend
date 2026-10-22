@@ -141,31 +141,38 @@ body {
 
         datePicker.addEventListener('change', renderButtons);
 
+const loginForm = document.getElementById('loginForm');
+const bookingScreen = document.getElementById('bookingScreen');
+
 loginForm.addEventListener('submit', function(e) {
     e.preventDefault();
     const name = document.getElementById('userName').value;
     const email = document.getElementById('userEmail').value;
     
-    // VERIFICACIÓN: Si entra un usuario diferente, borramos el turno anterior
+    // Si entra alguien nuevo, borra turnos de la memoria anterior
     const emailGuardado = localStorage.getItem('barberEmail');
     if (emailGuardado && emailGuardado !== email) {
         localStorage.removeItem('miTurnoHora');
         localStorage.removeItem('miTurnoId');
     }
     
-    // Guardar los nuevos datos en la memoria
+    // Guardar datos
     localStorage.setItem('barberName', name);
     localStorage.setItem('barberEmail', email);
 
-    // Ajusta el ID según cómo lo tengas ('welcome-message' o 'welcomeMessage')
+    // Saludo
     const welcome = document.getElementById('welcome-message') || document.getElementById('welcomeMessage');
     if (welcome) welcome.innerText = `Hola, ${name}`;
     
+    // EL TRUCO VISUAL: Quitamos 'flex' para que 'hidden' pueda funcionar
+    loginForm.classList.remove('flex');
     loginForm.classList.add('hidden');
+    
+    // Mostramos la pantalla de turnos
     bookingScreen.classList.remove('hidden');
     bookingScreen.classList.add('flex');
     
-    mostrarMiTurno(); // Actualizamos el panel rojo por si se borró
+    mostrarMiTurno(); 
     renderButtons();
 });
 
@@ -306,9 +313,7 @@ async function cancelarMiTurno() {
     }
 }
 
-// ARRANQUE DEFINITIVO: Revisa sesión y turnos al recargar
 document.addEventListener('DOMContentLoaded', function() {
-    // 1. Revisamos si el cliente ya había puesto sus datos
     const savedName = localStorage.getItem('barberName');
     const savedEmail = localStorage.getItem('barberEmail');
     
@@ -316,22 +321,24 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('userName').value = savedName;
         document.getElementById('userEmail').value = savedEmail;
         
-        const welcomeMessage = document.getElementById('welcomeMessage');
+        const welcomeMessage = document.getElementById('welcome-message') || document.getElementById('welcomeMessage');
         if(welcomeMessage) welcomeMessage.innerText = `Hola, ${savedName}`;
         
-        const loginForm = document.getElementById('loginForm');
-        if(loginForm) loginForm.classList.add('hidden');
-        
-        const bookingScreen = document.getElementById('bookingScreen');
-        if(bookingScreen) {
-            bookingScreen.classList.remove('hidden');
-            bookingScreen.classList.add('flex');
+        const form = document.getElementById('loginForm');
+        if(form) {
+            form.classList.remove('flex'); // Quitamos flex
+            form.classList.add('hidden');
         }
         
-        renderButtons(); // Carga los horarios
+        const screen = document.getElementById('bookingScreen');
+        if(screen) {
+            screen.classList.remove('hidden');
+            screen.classList.add('flex'); // Agregamos flex
+        }
+        
+        renderButtons();
     }
     
-    // 2. ¡LA LÍNEA MÁGICA! Revisa si tiene turno y muestra el panel de cancelar
     mostrarMiTurno(); 
 });
 
