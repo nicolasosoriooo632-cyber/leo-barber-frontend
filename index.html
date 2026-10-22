@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Leo Barber</title>
     <meta name="color-scheme" content="light">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -10,53 +10,38 @@
     <style>
         ::-webkit-scrollbar { width: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #52525b; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #333333; border-radius: 10px; }
         input { caret-color: #ffffff; }
         .fuente-barberia { font-family: 'Bebas Neue', sans-serif; letter-spacing: 2px; }
-body {
-            background-color: #ffffff;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 24 24' fill='none' stroke='rgba(0,0,0,0.03)' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cline x1='20' y1='4' x2='8.12' y2='15.88'/%3E%3Cline x1='14.47' y1='14.48' x2='20' y2='20'/%3E%3Cline x1='8.12' y1='8.12' x2='12' y2='12'/%3E%3C/svg%3E");
-            background-size: 90px 90px;
+
+        /* Loader Animado */
+        .loader, .loader:before, .loader:after {
+          width: 35px; aspect-ratio: 1;
+          box-shadow: 0 0 0 3px inset #fff;
+          position: relative;
+          animation: 1.5s infinite 0.5s;
+          animation-name: l7-1,l7-2;
+        }
+        .loader:before, .loader:after {
+          content: ""; position: absolute;
+          left: calc(100% + 5px); animation-delay: 1s,0s;
+        }
+        .loader:after {
+          left: -40px; animation-delay: 0s,1s;
+        }
+        @keyframes l7-1 {
+          0%,55%,100% {border-top-left-radius:0; border-bottom-right-radius:0}
+          20%,30% {border-top-left-radius:50%;border-bottom-right-radius:50%}
+        }
+        @keyframes l7-2 {
+          0%,55%,100% {border-bottom-left-radius:0; border-top-right-radius:0}
+          20%,30% {border-bottom-left-radius:50%;border-top-right-radius:50%}
         }
     </style>
-
-    <style>
-/* El logo de carga que elegiste */
-.loader,
-.loader:before,
-.loader:after{
-  width: 35px;
-  aspect-ratio: 1;
-  box-shadow: 0 0 0 3px inset #fff;
-  position: relative;
-  animation: 1.5s infinite 0.5s;
-  animation-name: l7-1,l7-2;
-}
-.loader:before,
-.loader:after{
-  content: "";
-  position: absolute;
-  left: calc(100% + 5px);
-  animation-delay: 1s,0s;
-}
-.loader:after{
-  left: -40px;
-  animation-delay: 0s,1s;
-}
-@keyframes l7-1 {
-  0%,55%,100%  {border-top-left-radius:0;  border-bottom-right-radius:0}
-  20%,30%      {border-top-left-radius:50%;border-bottom-right-radius:50%}
-}
-@keyframes l7-2 {
-  0%,55%,100%  {border-bottom-left-radius:0;  border-top-right-radius:0}
-  20%,30%      {border-bottom-left-radius:50%;border-top-right-radius:50%}
-}
-</style>
-    
 </head>
 <body class="h-[100dvh] w-full overflow-hidden flex flex-col items-center pt-8 px-4" style="background-color: #ffffff; background-image: url('data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'90\' height=\'90\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'rgba(0,0,0,0.03)\' stroke-width=\'1\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Ccircle cx=\'6\' cy=\'6\' r=\'3\'/%3E%3Ccircle cx=\'6\' cy=\'18\' r=\'3\'/%3E%3Cline x1=\'20\' y1=\'4\' x2=\'8.12\' y2=\'15.88\'/%3E%3Cline x1=\'14.47\' y1=\'14.48\' x2=\'20\' y2=\'20\'/%3E%3Cline x1=\'8.12\' y1=\'8.12\' x2=\'12\' y2=\'12\'/%3E%3C/svg%3E'); background-size: 90px 90px;">
 
-    <!-- Título fijo arriba -->
+    <!-- Título Fijo -->
     <div class="text-center mb-6 shrink-0 mt-4">
         <h1 class="text-5xl font-bold text-[#1f2937] fuente-barberia tracking-widest">LEO BARBER</h1>
         <p class="text-gray-500 text-[11px] font-bold tracking-widest uppercase mt-1">Reserva tu turno online</p>
@@ -79,8 +64,8 @@ body {
         
         <!-- Cabecera -->
         <div class="flex justify-between items-center mb-4 shrink-0">
-            <h2 class="text-lg font-bold text-white truncate" id="welcome-message">Hola</h2>
-            <button id="logout-btn" class="flex items-center gap-1 text-xs text-red-400 hover:text-red-300 transition-all cursor-pointer">
+            <h2 class="text-lg font-bold text-white truncate max-w-[180px]" id="welcomeMessage">Hola</h2>
+            <button id="logoutBtn" type="button" class="flex items-center gap-1 text-xs text-red-400 hover:text-red-300 transition-all cursor-pointer">
                 <span>Salir</span>
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
             </button>
@@ -95,7 +80,7 @@ body {
         <!-- Panel de Turno Reservado (Oculto) -->
         <div id="miTurnoPanel" class="hidden bg-[#1a1a1a] border border-neutral-800 p-4 rounded-xl mb-4 text-center shrink-0">
             <p class="text-white text-sm mb-2">Turno reservado: <span id="miTurnoHora" class="font-bold text-green-400"></span></p>
-            <button onclick="cancelarMiTurno()" class="bg-red-600/20 text-red-400 border border-red-900/50 hover:bg-red-600 hover:text-white transition font-bold py-2 px-4 rounded-lg w-full text-xs">
+            <button type="button" onclick="cancelarMiTurno()" class="bg-red-600/20 text-red-400 border border-red-900/50 hover:bg-red-600 hover:text-white transition font-bold py-2 px-4 rounded-lg w-full text-xs">
                 Cancelar turno
             </button>
         </div>
@@ -103,133 +88,131 @@ body {
         <!-- Selector de Día -->
         <div class="mb-4 shrink-0">
             <label class="block text-xs font-medium text-gray-400 mb-2 px-1">Selecciona el día:</label>
-            <input id="date-picker" type="date" class="w-full bg-[#1a1a1a] border border-neutral-800 text-white rounded-xl p-3 focus:outline-none [color-scheme:dark] shadow-inner text-sm">
+            <input id="datePicker" type="date" class="w-full bg-[#1a1a1a] border border-neutral-800 text-white rounded-xl p-3 focus:outline-none [color-scheme:dark] shadow-inner text-sm">
         </div>
 
         <!-- Pantalla de Carga -->
         <div id="loadingMensaje" class="hidden flex-col items-center justify-center py-6 shrink-0">
             <div class="loader mb-6"></div>
-            <p class="text-white text-sm font-bold">Buscando horarios...</p>
+            <p class="text-white text-sm font-bold mt-4">Buscando horarios...</p>
         </div>
         
-        <!-- Horarios (ESTA ES LA ÚNICA PARTE QUE ESCROLEA) -->
+        <!-- Horarios scrolleables -->
         <h3 class="text-xs font-medium text-gray-400 mb-2 px-1 shrink-0">Horarios disponibles:</h3>
-        <div id="time-slots" class="flex-1 overflow-y-auto w-full space-y-2 pr-1 pb-2">
-            <!-- Los botones se cargan aquí desde JS -->
-        </div>
-
+        <div id="timeSlots" class="flex-1 overflow-y-auto w-full space-y-2 pr-1 pb-2"></div>
     </div>
 
-</main>
-
+    <!-- JAVASCRIPT -->
     <script>
-        // 🔴🔴🔴 AQUÍ CAMBIARÁS LA URL CUANDO SUBAS EL BACKEND A RENDER 🔴🔴🔴
-        const BACKEND_URL = "https://jena-a59s.onrender.com"; 
-
-        const HorariosDisponibles = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00"];
-
-        const loginForm = document.getElementById('login-form');
-        const bookingScreen = document.getElementById('booking-screen');
-        const welcomeMessage = document.getElementById('welcome-message');
-        const datePicker = document.getElementById('date-picker');
-        const timeSlotsContainer = document.getElementById('time-slots');
-        const logoutBtn = document.getElementById('logout-btn');
-
-        const hoy = new Date().toISOString().split('T')[0];
-        datePicker.min = hoy;
-        datePicker.value = hoy;
-
-        datePicker.addEventListener('change', renderButtons);
-
-const loginForm = document.getElementById('loginForm');
-const bookingScreen = document.getElementById('bookingScreen');
-
-loginForm.addEventListener('submit', function(e) {
-    e.preventDefault();
-    const name = document.getElementById('userName').value;
-    const email = document.getElementById('userEmail').value;
-    
-    // Si entra alguien nuevo, borra turnos de la memoria anterior
-    const emailGuardado = localStorage.getItem('barberEmail');
-    if (emailGuardado && emailGuardado !== email) {
-        localStorage.removeItem('miTurnoHora');
-        localStorage.removeItem('miTurnoId');
-    }
-    
-    // Guardar datos
-    localStorage.setItem('barberName', name);
-    localStorage.setItem('barberEmail', email);
-
-    // Saludo
-    const welcome = document.getElementById('welcome-message') || document.getElementById('welcomeMessage');
-    if (welcome) welcome.innerText = `Hola, ${name}`;
-    
-    // EL TRUCO VISUAL: Quitamos 'flex' para que 'hidden' pueda funcionar
-    loginForm.classList.remove('flex');
-    loginForm.classList.add('hidden');
-    
-    // Mostramos la pantalla de turnos
-    bookingScreen.classList.remove('hidden');
-    bookingScreen.classList.add('flex');
-    
-    mostrarMiTurno(); 
-    renderButtons();
-});
-
-        logoutBtn.addEventListener('click', function() {
-            bookingScreen.classList.add('hidden');
-            bookingScreen.classList.remove('flex');
-            loginForm.classList.remove('hidden');
-            document.getElementById('login-form').reset();
-        });
-
-// OBTENER TURNOS DEL BACKEND REAL
-async function renderButtons() {
-    // 1. Mostrar el loader y limpiar los botones viejos
-    document.getElementById('loadingMensaje').classList.remove('hidden');
-    timeSlotsContainer.innerHTML = ''; 
-    
-    const fechaActual = datePicker.value;
-    
-    try {
-        const res = await fetch(`${BACKEND_URL}/api/turnos/${fechaActual}`);
-        const turnosReservados = await res.json();
-        const horasOcupadas = turnosReservados.map(t => t.time); // Extraemos solo las horas
+        // ATENCIÓN: Asegúrate de que esta URL sea la correcta de tu servidor en Render
+        const BACKEND_URL = 'https://jena-1.onrender.com';
         
-        timeSlotsContainer.innerHTML = ''; 
-        HorariosDisponibles.forEach(time => {
-            const isBooked = horasOcupadas.includes(time);
-            const btn = document.createElement('button');
-            btn.className = 'flex h-11 w-full items-center gap-2 rounded-xl px-4 transition-all duration-300 ';
-            
-            if (isBooked) {
-                btn.className += 'bg-neutral-900 text-neutral-600 cursor-not-allowed border border-neutral-800';
-                btn.disabled = true;
-                btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-800 h-px flex-1"></div><span class="text-xs uppercase">Reservado</span>`;
-            } else {
-                btn.className += 'text-gray-100 bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 cursor-pointer';
-                btn.onclick = () => reservarTurno(time);
-                btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-600 h-px flex-1"></div>`;
-            }
-            timeSlotsContainer.appendChild(btn);
-        });
-    } catch (error) {
-        timeSlotsContainer.innerHTML = '<p class="text-red-400 text-center py-4">Error al conectar con el servidor.</p>';
-    } finally {
-        // 2. Ocultar el loader animado cuando la carga termina (sea un éxito o un error)
-        document.getElementById('loadingMensaje').classList.add('hidden');
-    }
-}
+        const loginForm = document.getElementById('loginForm');
+        const bookingScreen = document.getElementById('bookingScreen');
+        const timeSlots = document.getElementById('timeSlots');
+        const datePicker = document.getElementById('datePicker');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const welcomeMessage = document.getElementById('welcomeMessage');
 
-        // GUARDAR TURNO EN EL BACKEND REAL
-        async function reservarTurno(time) {
-            const fechaActual = datePicker.value;
+        // Fecha de hoy por defecto
+        const hoy = new Date().toISOString().split('T')[0];
+        datePicker.value = hoy;
+        datePicker.min = hoy;
+
+        const HorariosDisponibles = [
+            "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
+            "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00"
+        ];
+
+        // 1. INICIAR SESIÓN
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
             const name = document.getElementById('userName').value;
             const email = document.getElementById('userEmail').value;
             
+            const emailGuardado = localStorage.getItem('barberEmail');
+            if (emailGuardado && emailGuardado !== email) {
+                localStorage.removeItem('miTurnoHora');
+                localStorage.removeItem('miTurnoId');
+            }
+            
+            localStorage.setItem('barberName', name);
+            localStorage.setItem('barberEmail', email);
+
+            if(welcomeMessage) welcomeMessage.innerText = `Hola, ${name}`;
+            
+            loginForm.classList.remove('flex');
+            loginForm.classList.add('hidden');
+            
+            bookingScreen.classList.remove('hidden');
+            bookingScreen.classList.add('flex');
+            
+            mostrarMiTurno(); 
+            renderButtons();
+        });
+
+        // 2. PANEL DE CANCELACIÓN
+        function mostrarMiTurno() {
+            const horaGuardada = localStorage.getItem('miTurnoHora');
+            const panel = document.getElementById('miTurnoPanel');
+            const textoHora = document.getElementById('miTurnoHora');
+            
+            if (horaGuardada && panel && textoHora) {
+                textoHora.innerText = horaGuardada;
+                panel.classList.remove('hidden');
+            } else if (panel) {
+                panel.classList.add('hidden');
+            }
+        }
+
+        // 3. CARGAR HORARIOS
+        async function renderButtons() {
+            const loadingMensaje = document.getElementById('loadingMensaje');
+            if(loadingMensaje) loadingMensaje.classList.remove('hidden');
+            
+            timeSlots.innerHTML = ''; 
+            const fechaActual = datePicker.value;
+            
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/turnos/${fechaActual}`);
+                const turnosReservados = await res.json();
+                const horasOcupadas = turnosReservados.map(t => t.time); 
+                
+                timeSlots.innerHTML = ''; 
+                HorariosDisponibles.forEach(time => {
+                    const isBooked = horasOcupadas.includes(time);
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'flex h-11 w-full items-center gap-2 rounded-xl px-4 transition-all duration-300 ';
+                    
+                    if (isBooked) {
+                        btn.className += 'bg-[#1a1a1a] text-neutral-600 cursor-not-allowed border border-neutral-800';
+                        btn.disabled = true;
+                        btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-800 h-px flex-1"></div><span class="text-xs uppercase">Reservado</span>`;
+                    } else {
+                        btn.className += 'text-gray-100 bg-[#1a1a1a] hover:bg-neutral-800 border border-neutral-700 cursor-pointer';
+                        btn.onclick = () => reservarTurno(time);
+                        btn.innerHTML = `<span class="font-medium">${time}</span><div class="bg-neutral-600 h-px flex-1"></div>`;
+                    }
+                    timeSlots.appendChild(btn);
+                });
+            } catch (error) {
+                timeSlots.innerHTML = '<p class="text-red-400 text-center py-4 text-sm">Error al conectar con el servidor.</p>';
+            } finally {
+                if(loadingMensaje) loadingMensaje.classList.add('hidden');
+            }
+        }
+
+        datePicker.addEventListener('change', renderButtons);
+
+        // 4. RESERVAR TURNO
+        async function reservarTurno(time) {
+            const name = localStorage.getItem('barberName');
+            const email = localStorage.getItem('barberEmail');
+            const fechaActual = datePicker.value;
+
             if (confirm(`¿Confirmas tu turno el ${fechaActual} a las ${time}?`)) {
                 try {
-                    // Generamos un ID único combinando la fecha, hora y letras aleatorias
                     const idUnico = `t_${Date.now()}_${Math.floor(Math.random()*1000)}`;
                     
                     await fetch(`${BACKEND_URL}/api/turnos`, {
@@ -237,126 +220,80 @@ async function renderButtons() {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ id: idUnico, time, date: fechaActual, clientName: name, email })
                     });
-                    // Guardamos el ID y la hora en el celular del cliente
-localStorage.setItem('miTurnoId', idUnico);
-localStorage.setItem('miTurnoHora', time);
 
-// Mostramos el panel rojo de cancelar
-mostrarMiTurno();
-                    renderButtons(); // Recargamos para ver el turno ocupado
+                    localStorage.setItem('miTurnoId', idUnico);
+                    localStorage.setItem('miTurnoHora', time);
+                    
+                    mostrarMiTurno();
+                    renderButtons(); 
                 } catch (error) {
                     alert('Error al reservar el turno. Intenta de nuevo.');
                 }
             }
         }
-    
-    // Revisar la memoria al cargar la página para saltar el login
-window.onload = function() {
-    const savedName = localStorage.getItem('barberName');
-    const savedEmail = localStorage.getItem('barberEmail');
-    
-    // Si la memoria tiene datos guardados, entramos directamente
-    if (savedName && savedEmail) {
-        document.getElementById('userName').value = savedName;
-        document.getElementById('userEmail').value = savedEmail;
-        
-        welcomeMessage.innerText = `Hola, ${savedName}`;
-        
-        // Ocultar la pantalla de inicio y mostrar la principal
-        loginForm.classList.add('hidden');
-        bookingScreen.classList.remove('hidden');
-        bookingScreen.classList.add('flex');
-        
-        // Llamar a la base de datos para cargar los horarios
-        renderButtons();
-    }
-};
 
-        // 1. FUNCIÓN PARA MOSTRAR EL PANEL ROJO
-function mostrarMiTurno() {
-    const horaGuardada = localStorage.getItem('miTurnoHora');
-    const panel = document.getElementById('miTurnoPanel');
-    const textoHora = document.getElementById('miTurnoHora');
-    
-    if (horaGuardada && panel && textoHora) {
-        textoHora.innerText = horaGuardada;
-        panel.classList.remove('hidden');
-    } else if (panel) {
-        panel.classList.add('hidden');
-    }
-}
+        // 5. CANCELAR TURNO
+        async function cancelarMiTurno() {
+            const confirmacion = confirm("¿Estás seguro de que querés cancelar tu turno?");
+            if (!confirmacion) return;
 
-// 2. FUNCIÓN PARA CANCELAR EL TURNO
-async function cancelarMiTurno() {
-    const confirmacion = confirm("¿Estás seguro de que querés cancelar tu turno?");
-    if (!confirmacion) return;
+            const idTurno = localStorage.getItem('miTurnoId');
 
-    const idTurno = localStorage.getItem('miTurnoId');
+            try {
+                const response = await fetch(`${BACKEND_URL}/api/turnos/${idTurno}`, {
+                    method: 'DELETE'
+                });
 
-    try {
-        const response = await fetch(`${BACKEND_URL}/api/turnos/${idTurno}`, {
-            method: 'DELETE'
-        });
+                if (response.ok) {
+                    alert("Turno cancelado exitosamente.");
+                    localStorage.removeItem('miTurnoHora');
+                    localStorage.removeItem('miTurnoId'); 
+                    mostrarMiTurno(); 
+                    renderButtons(); 
+                } else {
+                    alert("Hubo un error al cancelar.");
+                }
+            } catch (error) {
+                alert("Error de conexión al intentar cancelar.");
+            }
+        }
 
-        if (response.ok) {
-            alert("Turno cancelado exitosamente.");
-            localStorage.removeItem('miTurnoHora');
-            localStorage.removeItem('miTurnoId'); 
+        // 6. BOTÓN SALIR
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', function() {
+                localStorage.removeItem('barberName');
+                localStorage.removeItem('barberEmail');
+                localStorage.removeItem('miTurnoHora');
+                localStorage.removeItem('miTurnoId');
+                window.location.reload();
+            });
+        }
+
+        // 7. ARRANQUE AUTOMÁTICO
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedName = localStorage.getItem('barberName');
+            const savedEmail = localStorage.getItem('barberEmail');
+            
+            if (savedName && savedEmail) {
+                document.getElementById('userName').value = savedName;
+                document.getElementById('userEmail').value = savedEmail;
+                
+                if(welcomeMessage) welcomeMessage.innerText = `Hola, ${savedName}`;
+                
+                if(loginForm) {
+                    loginForm.classList.remove('flex');
+                    loginForm.classList.add('hidden');
+                }
+                if(bookingScreen) {
+                    bookingScreen.classList.remove('hidden');
+                    bookingScreen.classList.add('flex');
+                }
+                
+                renderButtons();
+            }
+            
             mostrarMiTurno(); 
-            renderButtons(); 
-        } else {
-            alert("Hubo un error al cancelar. Por favor, intenta de nuevo.");
-        }
-    } catch (error) {
-        console.error("Error:", error);
-        alert("Error de conexión al intentar cancelar.");
-    }
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-    const savedName = localStorage.getItem('barberName');
-    const savedEmail = localStorage.getItem('barberEmail');
-    
-    if (savedName && savedEmail) {
-        document.getElementById('userName').value = savedName;
-        document.getElementById('userEmail').value = savedEmail;
-        
-        const welcomeMessage = document.getElementById('welcome-message') || document.getElementById('welcomeMessage');
-        if(welcomeMessage) welcomeMessage.innerText = `Hola, ${savedName}`;
-        
-        const form = document.getElementById('loginForm');
-        if(form) {
-            form.classList.remove('flex'); // Quitamos flex
-            form.classList.add('hidden');
-        }
-        
-        const screen = document.getElementById('bookingScreen');
-        if(screen) {
-            screen.classList.remove('hidden');
-            screen.classList.add('flex'); // Agregamos flex
-        }
-        
-        renderButtons();
-    }
-    
-    mostrarMiTurno(); 
-});
-
-// FUNCIÓN PARA EL BOTÓN "SALIR"
-const btnSalir = document.getElementById('logout-btn');
-if (btnSalir) {
-    btnSalir.addEventListener('click', function() {
-        // 1. Borramos todos los datos de esta persona de la memoria
-        localStorage.removeItem('barberName');
-        localStorage.removeItem('barberEmail');
-        localStorage.removeItem('miTurnoHora');
-        localStorage.removeItem('miTurnoId');
-        
-        // 2. Recargamos la página para volver a la pantalla inicial
-        window.location.reload();
-    });
-}
-        
+        });
     </script>
 </body>
 </html>
