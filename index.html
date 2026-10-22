@@ -154,17 +154,26 @@ loginForm.addEventListener('submit', function(e) {
     const name = document.getElementById('userName').value;
     const email = document.getElementById('userEmail').value;
     
-    // Guardar datos en la memoria del celular/computadora
+    // VERIFICACIÓN: Si entra un usuario diferente, borramos el turno anterior
+    const emailGuardado = localStorage.getItem('barberEmail');
+    if (emailGuardado && emailGuardado !== email) {
+        localStorage.removeItem('miTurnoHora');
+        localStorage.removeItem('miTurnoId');
+    }
+    
+    // Guardar los nuevos datos en la memoria
     localStorage.setItem('barberName', name);
     localStorage.setItem('barberEmail', email);
 
-    // Ocultar inicio y mostrar la pantalla de turnos
-    welcomeMessage.innerText = `Hola, ${name}`;
+    // Ajusta el ID según cómo lo tengas ('welcome-message' o 'welcomeMessage')
+    const welcome = document.getElementById('welcome-message') || document.getElementById('welcomeMessage');
+    if (welcome) welcome.innerText = `Hola, ${name}`;
+    
     loginForm.classList.add('hidden');
     bookingScreen.classList.remove('hidden');
-    bookingScreen.classList.add('flex'); // (Solo si usabas flex en tu diseño)
+    bookingScreen.classList.add('flex');
     
-    // Cargar los botones de los horarios
+    mostrarMiTurno(); // Actualizamos el panel rojo por si se borró
     renderButtons();
 });
 
@@ -333,7 +342,22 @@ document.addEventListener('DOMContentLoaded', function() {
     // 2. ¡LA LÍNEA MÁGICA! Revisa si tiene turno y muestra el panel de cancelar
     mostrarMiTurno(); 
 });
-    
+
+// FUNCIÓN PARA EL BOTÓN "SALIR"
+const btnSalir = document.getElementById('logout-btn');
+if (btnSalir) {
+    btnSalir.addEventListener('click', function() {
+        // 1. Borramos todos los datos de esta persona de la memoria
+        localStorage.removeItem('barberName');
+        localStorage.removeItem('barberEmail');
+        localStorage.removeItem('miTurnoHora');
+        localStorage.removeItem('miTurnoId');
+        
+        // 2. Recargamos la página para volver a la pantalla inicial
+        window.location.reload();
+    });
+}
+        
     </script>
 </body>
 </html>
