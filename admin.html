@@ -16,30 +16,30 @@
     </style>
 </head>
 <body class="flex flex-col items-center py-10 font-sans min-h-screen">
-   <!-- PANTALLA DE CONTRASEÑA -->
-    <div id="pantallaBloqueo" class="flex flex-col items-center justify-center min-h-screen px-4">
-        <!-- Tarjeta con el estilo de la app principal -->
-        <div class="w-full max-w-sm bg-neutral-950/90 border border-neutral-800 rounded-3xl p-8 shadow-2xl flex flex-col gap-6 backdrop-blur-sm">
+<!-- PANTALLA DE CONTRASEÑA -->
+    <div id="pantallaBloqueo" class="flex flex-col items-center justify-center min-h-screen px-4 py-8">
+        <!-- Tarjeta más amplia para celular -->
+        <div class="w-full max-w-lg bg-neutral-950/95 border border-neutral-800 rounded-[2rem] p-8 sm:p-12 shadow-2xl flex flex-col gap-8 backdrop-blur-sm">
             
             <div class="text-center">
-                <h2 class="text-3xl font-bold text-white uppercase fuente-barberia tracking-widest">Acceso Privado</h2>
-                <p class="text-gray-400 text-sm mt-1">Panel exclusivo para barberos</p>
+                <h2 class="text-4xl font-bold text-white uppercase fuente-barberia tracking-widest">Acceso Privado</h2>
+                <p class="text-gray-400 text-base mt-2">Panel exclusivo para barberos</p>
             </div>
 
             <div>
                 <input type="password" id="claveBarbero" placeholder="Ingresa tu clave..." 
-                       class="w-full bg-neutral-900 border border-neutral-800 text-white text-center rounded-2xl p-4 focus:outline-none focus:border-white/50 transition shadow-inner placeholder:text-neutral-600">
+                       class="w-full bg-neutral-900 border border-neutral-800 text-white text-center rounded-2xl p-5 text-lg focus:outline-none focus:border-white/50 transition shadow-inner placeholder:text-neutral-600">
             </div>
 
             <button onclick="verificarClave()" 
-                    class="w-full bg-white text-black font-semibold rounded-2xl py-4 hover:bg-gray-200 transition-all duration-300">
+                    class="w-full bg-white text-black font-semibold text-lg rounded-2xl py-5 hover:bg-gray-200 transition-all duration-300">
                 Ingresar al sistema
             </button>
         </div>
     </div>
 
     <!-- TU PANEL ACTUAL (Oculto por defecto con la clase 'hidden') -->
-    <div id="panelAdministrador" class="hidden">
+   <div id="panelAdministrador" class="hidden px-5 py-8 max-w-5xl mx-auto w-full">
 
     <header class="mb-10 text-center">
         <h1 class="text-5xl fuente-barberia text-transparent bg-clip-text bg-gradient-to-b from-gray-900 via-gray-800 to-gray-600">LEO BARBER</h1>
@@ -64,18 +64,31 @@
 
     <script>
        
-        // Función para verificar la contraseña del peluquero
-function verificarClave() {
-    const claveIngresada = document.getElementById('claveBarbero').value;
-    const claveCorrecta = "LeoBarber2026"; // <-- CAMBIA ESTO POR LA CONTRASEÑA QUE QUIERAS DARLE
-    
-    if (claveIngresada === claveCorrecta) {
-        // Ocultamos el candado y mostramos el panel
+// 1. Al recargar la página, revisamos si la pestaña ya estaba abierta y autorizada
+document.addEventListener('DOMContentLoaded', function() {
+    if (sessionStorage.getItem('adminLogueado') === 'true') {
         document.getElementById('pantallaBloqueo').classList.add('hidden');
         document.getElementById('panelAdministrador').classList.remove('hidden');
         
-        // Si tienes una función que carga los turnos de la base de datos (ej: cargarTurnos()), 
-        // puedes llamarla aquí para que se carguen apenas pone la clave.
+        // ATENCIÓN: Si tienes una función para cargar los turnos del admin ponla aquí. 
+        // Ejemplo: cargarTurnosAdmin();
+    }
+});
+
+// 2. Función para verificar la contraseña y guardar la sesión temporal
+function verificarClave() {
+    const claveIngresada = document.getElementById('claveBarbero').value;
+    const claveCorrecta = "LeoBarber2026"; // <-- PON TU CONTRASEÑA AQUÍ
+    
+    if (claveIngresada === claveCorrecta) {
+        // sessionStorage guarda el acceso SOLO hasta que se cierra la página
+        sessionStorage.setItem('adminLogueado', 'true');
+        
+        document.getElementById('pantallaBloqueo').classList.add('hidden');
+        document.getElementById('panelAdministrador').classList.remove('hidden');
+        
+        // ATENCIÓN: Si tienes una función para cargar los turnos del admin ponla aquí.
+        // Ejemplo: cargarTurnosAdmin();
     } else {
         alert("Contraseña incorrecta. Acceso denegado.");
     }
