@@ -102,14 +102,17 @@
             }
         }
 
-       // 3. BUSCAR LOS TURNOS EN LA BASE DE DATOS
+      // 3. BUSCAR LOS TURNOS EN LA BASE DE DATOS
         async function cargarTurnosAdmin() {
             const adminDate = document.getElementById('admin-date');
             const adminTurnos = document.getElementById('admin-turnos');
             if (!adminDate || !adminTurnos) return;
             
             const fecha = adminDate.value;
-            adminTurnos.innerHTML = '<p class="text-gray-400 text-sm mt-4">Buscando turnos...</p>';
+            
+            // EL TRUCO DEL SCROLL: Centramos la caja SOLO cuando está cargando o vacía
+            adminTurnos.className = 'flex-1 overflow-y-auto border border-neutral-800/80 rounded-2xl p-4 flex flex-col items-center justify-center';
+            adminTurnos.innerHTML = '<p class="text-gray-400 text-sm">Buscando turnos...</p>';
 
             try {
                 const res = await fetch(`${BACKEND_URL}/api/turnos/${fecha}`);
@@ -118,9 +121,12 @@
                 adminTurnos.innerHTML = ''; 
 
                 if (turnos.length === 0) {
-                    adminTurnos.innerHTML = '<p class="text-gray-500 text-sm text-center mt-4">No hay turnos reservados.</p>';
+                    adminTurnos.innerHTML = '<p class="text-gray-500 text-sm text-center">No hay turnos reservados.</p>';
                     return;
                 }
+
+                // SI HAY TURNOS: Quitamos el centrado para que el scroll fluya perfecto
+                adminTurnos.className = 'flex-1 overflow-y-auto border border-neutral-800/80 rounded-2xl p-4 flex flex-col gap-3';
 
                 // Ordenar de más temprano a más tarde
                 turnos.sort((a, b) => a.time.localeCompare(b.time));
@@ -128,7 +134,7 @@
                 // Crear las tarjetas con ambos botones (Modificar y Borrar)
                 turnos.forEach(turno => {
                     const div = document.createElement('div');
-                    div.className = 'w-full bg-[#1a1a1a] border border-neutral-800 rounded-xl p-4 mb-3 flex flex-col shrink-0 shadow-inner';
+                    div.className = 'w-full bg-[#1a1a1a] border border-neutral-800 rounded-xl p-4 flex flex-col shrink-0 shadow-inner';
                     div.innerHTML = `
                         <div class="flex justify-between items-center border-b border-neutral-800 pb-2 mb-2">
                             <span class="text-green-400 font-bold text-xl">${turno.time}</span>
@@ -154,7 +160,7 @@
             }
         }
 
-        // 4. MODIFICAR UN TURNO (NUEVA FUNCIÓN)
+        // 4. MODIFICAR UN TURNO (Con detector de turnos encimados)
         async function modificarTurnoAdmin(id, fecha, nombre, email, horaAntigua) {
             const nuevaHora = prompt(`Modificando el turno de ${nombre}.\nHorario actual: ${horaAntigua}\n\nIngresa el nuevo horario (ej: 17:30):`, horaAntigua);
             
@@ -162,7 +168,18 @@
             if (!nuevaHora || nuevaHora === horaAntigua) return;
 
             try {
-                // Intentamos actualizar directamente
+                // 1. Verificamos si la nueva hora ya está ocupada por otro cliente
+                const resCheck = await fetch(`${BACKEND_URL}/api/turnos/${fecha}`);
+                const turnosDelDia = await resCheck.json();
+                
+                const ocupado = turnosDelDia.some(t => t.time === nuevaHora && t.id !== id);
+                
+                if (ocupado) {
+                    const confirmar = confirm(`¡CUIDADO! Ya hay otro cliente agendado a las ${nuevaHora}.\n¿Estás seguro de que querés encimar este turno?`);
+                    if (!confirmar) return; // Si pone cancelar, detenemos todo
+                }
+
+                // 2. Modificamos el turno si está libre o si el admin confirmó encimarlo
                 const res = await fetch(`${BACKEND_URL}/api/turnos/${id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
@@ -172,7 +189,7 @@
                 if (res.ok) {
                     cargarTurnosAdmin(); 
                 } else {
-                    // Truco infalible: Si tu servidor no tiene método PUT, borra el turno viejo y crea uno nuevo con la hora corregida
+                    // Truco de seguridad por si el servidor rechaza el PUT
                     await fetch(`${BACKEND_URL}/api/turnos/${id}`, { method: 'DELETE' });
                     await fetch(`${BACKEND_URL}/api/turnos`, {
                         method: 'POST',
@@ -185,7 +202,7 @@
                 alert('Hubo un error de conexión al intentar modificar el turno.');
             }
         }
-        // 4. BORRAR UN TURNO (LIBERAR HORARIO)
+        // 5. BORRAR UN TURNO (LIBERAR HORARIO)
         async function eliminarTurnoAdmin(id) {
             if(!confirm('¿Seguro que querés ELIMINAR este turno? El horario volverá a estar disponible para los clientes.')) return;
             
