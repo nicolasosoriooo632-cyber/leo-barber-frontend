@@ -239,11 +239,18 @@
                 }
             }
         }
-        // 4. RESERVAR TURNO
+       // 4. RESERVAR TURNO (CON LÍMITE DE 1 TURNO POR DÍA)
         async function reservarTurno(time) {
             const name = localStorage.getItem('barberName');
             const email = localStorage.getItem('barberEmail');
             const fechaActual = datePicker.value;
+
+            // EL CANDADO: Verificamos si ya tiene un turno reservado para este día
+            const turnoExistente = localStorage.getItem('miTurnoHora');
+            if (turnoExistente) {
+                alert(`Ya tenés un turno reservado a las ${turnoExistente} para este día. Si querés elegir otro horario, por favor cancelá tu turno actual primero.`);
+                return; // Detiene la función y no deja reservar
+            }
 
             if (confirm(`¿Confirmas tu turno el ${fechaActual} a las ${time}?`)) {
                 try {
@@ -265,7 +272,6 @@
                 }
             }
         }
-
         // 5. CANCELAR TURNO
         async function cancelarMiTurno() {
             const confirmacion = confirm("¿Estás seguro de que querés cancelar tu turno?");
