@@ -1,217 +1,589 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel de Control - Leo Barber</title>
-    <meta name="color-scheme" content="light">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Panel de Control — Leo Barber</title>
+    <meta name="color-scheme" content="dark">
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        ::-webkit-scrollbar { width: 6px; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #08090a;
+            color: #f7f8f8;
+            -webkit-font-smoothing: antialiased;
+        }
+        ::-webkit-scrollbar { width: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #52525b; border-radius: 10px; }
-        .fuente-barberia { font-family: 'Bebas Neue', sans-serif; letter-spacing: 2px; }
-        body { background-color: #ffffff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 24 24' fill='none' stroke='rgba(0,0,0,0.03)' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cline x1='20' y1='4' x2='8.12' y2='15.88'/%3E%3Cline x1='14.47' y1='14.48' x2='20' y2='20'/%3E%3Cline x1='8.12' y1='8.12' x2='12' y2='12'/%3E%3C/svg%3E"); background-size: 90px 90px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.25); }
+        input { caret-color: #f7f8f8; }
+
+        /* Corrección de ancho nativo en iOS/móviles para inputs de fecha */
+        input[type="date"] {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        input[type="date"]::-webkit-date-and-time-value {
+            text-align: left;
+        }
+
+        .spinner {
+            width: 22px;
+            height: 22px;
+            border: 2px solid rgba(255, 255, 255, 0.12);
+            border-top-color: #f7f8f8;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
     </style>
 </head>
-<body class="h-[100dvh] w-full overflow-hidden flex flex-col items-center pt-8 px-4" style="background-color: #ffffff; background-image: url('data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'90\' height=\'90\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'rgba(0,0,0,0.03)\' stroke-width=\'1\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Ccircle cx=\'6\' cy=\'6\' r=\'3\'/%3E%3Ccircle cx=\'6\' cy=\'18\' r=\'3\'/%3E%3Cline x1=\'20\' y1=\'4\' x2=\'8.12\' y2=\'15.88\'/%3E%3Cline x1=\'14.47\' y1=\'14.48\' x2=\'20\' y2=\'20\'/%3E%3Cline x1=\'8.12\' y1=\'8.12\' x2=\'12\' y2=\'12\'/%3E%3C/svg%3E'); background-size: 90px 90px;">
+<body class="min-h-[100dvh] w-full flex flex-col bg-[#08090a] text-[#f7f8f8] selection:bg-white/20 selection:text-white">
 
-    <!-- Título fijo arriba -->
-    <div class="text-center mb-6 shrink-0 mt-4">
-        <h1 class="text-5xl font-bold text-[#1f2937] fuente-barberia tracking-widest">LEO BARBER</h1>
-        <p class="text-red-500 text-[11px] font-bold tracking-widest uppercase mt-1">Panel de Administrador</p>
+    <!-- Barra Superior -->
+    <header class="w-full border-b border-white/[0.08] bg-[#08090a]/80 backdrop-blur-md sticky top-0 z-20">
+        <div class="max-w-lg mx-auto px-5 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="text-[#f7f8f8]">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.75"/>
+                    <path d="M7.5 16.5L16.5 7.5M12 18L18 12M6 12L12 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                <span class="font-semibold text-sm tracking-tight text-[#f7f8f8]">Leo Barber</span>
+                <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-white/[0.06] border border-white/[0.08] text-[#8a8f98]">
+                    Admin
+                </span>
+            </div>
+
+            <button id="adminLogoutBtn" type="button" class="hidden text-xs font-medium text-[#8a8f98] hover:text-[#f7f8f8] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-2.5 py-1 rounded-md transition items-center gap-1.5 cursor-pointer">
+                <span>Salir</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="flex-1 w-full max-w-lg mx-auto px-5 py-7 flex flex-col">
+
+        <!-- Cabecera Editorial -->
+        <div class="mb-6">
+            <h1 class="text-2xl sm:text-[26px] font-semibold tracking-tight leading-snug">
+                <span class="text-[#f7f8f8]">Gestión del local.</span>
+                <span class="text-[#8a8f98]">Administrá la agenda diaria y el valor del servicio.</span>
+            </h1>
+        </div>
+
+        <!-- PANTALLA 1: ACCESO PRIVADO -->
+        <form id="loginAdminForm" class="w-full bg-[#0f1012] border border-white/[0.08] rounded-2xl p-6 flex flex-col gap-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
+            <div class="mb-1">
+                <p class="text-[11px] font-mono uppercase tracking-wider text-[#8a8f98] mb-1">Acceso restringido</p>
+                <h2 class="text-base font-medium text-[#f7f8f8]">Ingresá la clave de administrador</h2>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="claveBarbero" class="text-xs font-medium text-[#8a8f98]">Contraseña</label>
+                <input type="password" id="claveBarbero" placeholder="••••••••••••" required
+                    class="w-full bg-[#141518] border border-white/[0.08] focus:border-white/25 text-[#f7f8f8] placeholder-[#555a64] rounded-lg px-3.5 py-2.5 text-sm transition focus:outline-none">
+            </div>
+
+            <button id="loginSubmitBtn" type="submit" class="w-full bg-[#f7f8f8] hover:bg-white text-[#08090a] font-medium rounded-lg py-2.5 mt-1 text-sm transition shadow-sm cursor-pointer">
+                Ingresar al panel
+            </button>
+        </form>
+
+        <!-- PANTALLA 2: PANEL DE ADMINISTRADOR -->
+        <div id="panelAdministrador" class="hidden flex-col gap-5">
+
+            <!-- BLOQUE A: CONFIGURACIÓN DE SERVICIO Y PRECIO -->
+            <form id="configForm" class="bg-[#0f1012] border border-white/[0.08] rounded-2xl p-5 flex flex-col gap-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-mono uppercase tracking-wider text-[#8a8f98]">Tarifa pública</p>
+                        <h2 class="text-sm font-semibold text-[#f7f8f8] mt-0.5">Servicio y precio actual</h2>
+                    </div>
+                    <span id="configStatusBadge" class="hidden text-[11px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-md">
+                        Actualizado
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="configServiceName" class="text-xs font-medium text-[#8a8f98]">Nombre del servicio</label>
+                        <input type="text" id="configServiceName" required maxlength="60" placeholder="Ej. Corte Clásico"
+                            class="w-full bg-[#141518] border border-white/[0.08] focus:border-white/25 text-[#f7f8f8] placeholder-[#555a64] rounded-lg px-3 py-2 text-sm transition focus:outline-none">
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label for="configPrice" class="text-xs font-medium text-[#8a8f98]">Precio ($ ARS)</label>
+                        <input type="number" id="configPrice" required min="0" step="100" placeholder="15000"
+                            class="w-full bg-[#141518] border border-white/[0.08] focus:border-white/25 text-[#f7f8f8] placeholder-[#555a64] rounded-lg px-3 py-2 text-sm tabular-nums transition focus:outline-none">
+                    </div>
+                </div>
+
+                <button id="saveConfigBtn" type="submit"
+                    class="w-full bg-white/[0.06] hover:bg-white/[0.11] text-[#f7f8f8] border border-white/[0.08] font-medium rounded-lg py-2 text-xs transition cursor-pointer">
+                    Guardar cambios de servicio
+                </button>
+            </form>
+
+            <!-- BLOQUE B: AGENDA DE TURNOS -->
+            <div class="bg-[#0f1012] border border-white/[0.08] rounded-2xl p-5 flex flex-col gap-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
+
+                <!-- Selector de Fecha y Botón Actualizar -->
+                <div class="flex flex-col gap-1.5 min-w-0">
+                    <div class="flex items-center justify-between">
+                        <label for="admin-date" class="text-xs font-medium text-[#8a8f98]">Agenda del día</label>
+                        <button type="button" onclick="cargarTurnosAdmin()" class="text-[11px] font-medium text-[#8a8f98] hover:text-[#f7f8f8] flex items-center gap-1 transition cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                            <span>Actualizar</span>
+                        </button>
+                    </div>
+                    <div class="w-full overflow-hidden rounded-lg bg-[#141518] border border-white/[0.08] focus-within:border-white/25 transition">
+                        <input type="date" id="admin-date"
+                            class="w-full max-w-full min-w-0 block bg-transparent text-[#f7f8f8] px-3.5 py-2.5 text-sm [color-scheme:dark] focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="h-px bg-white/[0.06] w-full"></div>
+
+                <!-- Contador de turnos del día -->
+                <div class="flex items-center justify-between px-0.5">
+                    <span class="text-xs font-medium text-[#8a8f98]">Turnos agendados</span>
+                    <span id="turnosCount" class="text-[11px] font-mono text-[#8a8f98] tabular-nums">0 turnos</span>
+                </div>
+
+                <!-- Lista scrolleable de turnos -->
+                <div id="admin-turnos" class="max-h-[420px] overflow-y-auto space-y-2.5 pr-1">
+                    <p class="text-[#555a64] text-xs text-center py-8">No hay turnos reservados para este día.</p>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL PARA MODIFICAR HORARIO -->
+    <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-[#0f1012] border border-white/[0.12] rounded-2xl p-5 flex flex-col gap-4 shadow-2xl">
+            <div>
+                <p class="text-[11px] font-mono uppercase tracking-wider text-[#8a8f98]">Reprogramar turno</p>
+                <h3 id="modalClienteNombre" class="text-base font-semibold text-[#f7f8f8] mt-0.5 truncate"></h3>
+                <p id="modalHoraActual" class="text-xs text-[#8a8f98] mt-0.5"></p>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="modalNuevoHorario" class="text-xs font-medium text-[#8a8f98]">Seleccioná el nuevo horario</label>
+                <select id="modalNuevoHorario"
+                    class="w-full bg-[#141518] border border-white/[0.1] focus:border-white/25 text-[#f7f8f8] rounded-lg px-3 py-2.5 text-sm focus:outline-none">
+                </select>
+            </div>
+
+            <div class="flex items-center gap-2.5 pt-1">
+                <button type="button" onclick="cerrarModalModificar()"
+                    class="flex-1 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[#8a8f98] hover:text-[#f7f8f8] font-medium py-2 rounded-lg text-xs transition cursor-pointer">
+                    Cancelar
+                </button>
+                <button id="confirmarCambioBtn" type="button" onclick="confirmarModificacionTurno()"
+                    class="flex-1 bg-[#f7f8f8] hover:bg-white text-[#08090a] font-medium py-2 rounded-lg text-xs transition cursor-pointer">
+                    Guardar horario
+                </button>
+            </div>
+        </div>
     </div>
 
-    <!-- PANTALLA 1: CONTRASEÑA -->
-    <div id="pantallaBloqueo" class="w-full max-w-[340px] bg-[#111111] rounded-[2rem] shadow-2xl p-8 flex flex-col items-center gap-6 shrink-0">
-        <div class="text-center">
-            <h2 class="text-3xl font-bold text-white uppercase fuente-barberia tracking-widest">Acceso Privado</h2>
-            <p class="text-gray-400 text-xs mt-1">Panel exclusivo para barberos</p>
-        </div>
-        <div class="w-full">
-            <input type="password" id="claveBarbero" placeholder="Ingresa tu clave..." class="w-full bg-[#1a1a1a] border border-neutral-800 text-white text-center rounded-xl p-4 text-sm focus:outline-none">
-        </div>
-        <button onclick="verificarClave()" class="w-full bg-white text-black font-bold rounded-xl py-4 text-sm hover:bg-gray-200 transition">
-            Ingresar al sistema
-        </button>
-    </div>
-
-    <!-- PANTALLA 2: PANEL DE TURNOS -->
-    <div id="panelAdministrador" class="hidden w-full max-w-[340px] bg-[#111111] rounded-[2rem] shadow-2xl p-6 flex-col flex-1 min-h-0 mb-8">
-        <h2 class="text-2xl font-bold text-white text-center mb-6 shrink-0">Agenda de Turnos</h2>
-        
-        <div class="flex items-center justify-center gap-3 mb-6 shrink-0">
-            <span class="text-gray-400 text-sm">Ver día:</span>
-            <!-- Asegúrate de usar el ID correcto para tu fecha del admin -->
-            <input type="date" id="admin-date" class="bg-[#1a1a1a] border border-neutral-800 text-white rounded-xl p-3 text-sm focus:outline-none [color-scheme:dark]">
-        </div>
-
-        <!-- Caja scrolleable interior -->
-        <div class="flex-1 overflow-y-auto border border-neutral-800/80 rounded-2xl p-4 flex flex-col items-center justify-center" id="admin-turnos">
-            <p class="text-gray-500 text-sm text-center">No hay turnos reservados.</p>
-            <!-- Aquí adentro cargarás los turnos con JS -->
-        </div>
-    </div>
-    
     <script>
-        // LA CONEXIÓN A TU SERVIDOR
         const BACKEND_URL = 'https://jena-a59s.onrender.com';
-        
-        // 1. ARRANQUE: Revisa si el admin ya puso la contraseña antes
+
+        const HORARIOS_VALIDOS = [
+            "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
+            "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00"
+        ];
+
+        let turnosActualesDelDia = [];
+        let turnoEnEdicion = null;
+
+        // Fecha actual en Argentina (UTC-3)
+        function obtenerFechaArgentina() {
+            const ahora = new Date();
+            const partes = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/Argentina/Buenos_Aires',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).formatToParts(ahora);
+
+            const map = Object.fromEntries(partes.map(p => [p.type, p.value]));
+            return `${map.year}-${map.month}-${map.day}`;
+        }
+
+        function getAdminPassword() {
+            return sessionStorage.getItem('adminPassword') || '';
+        }
+
+        function cerrarSesionAdmin() {
+            sessionStorage.removeItem('adminPassword');
+            window.location.reload();
+        }
+
+        // 1. ARRANQUE AUTOMÁTICO
         document.addEventListener('DOMContentLoaded', function() {
-            if (sessionStorage.getItem('adminLogueado') === 'true') {
-                document.getElementById('pantallaBloqueo').classList.add('hidden');
-                
-                const panel = document.getElementById('panelAdministrador');
-                panel.classList.remove('hidden');
-                panel.classList.add('flex'); 
-                
-                // Configurar fecha de hoy y buscar turnos
-                const adminDate = document.getElementById('admin-date');
-                if(adminDate) {
-                    adminDate.value = new Date().toISOString().split('T')[0];
-                    adminDate.addEventListener('change', cargarTurnosAdmin);
-                    cargarTurnosAdmin();
-                }
+            const logoutBtn = document.getElementById('adminLogoutBtn');
+            if (logoutBtn) logoutBtn.addEventListener('click', cerrarSesionAdmin);
+
+            if (getAdminPassword()) {
+                mostrarPanelAdmin();
             }
         });
 
-        // 2. INGRESAR CON CONTRASEÑA
-        function verificarClave() {
-            const claveIngresada = document.getElementById('claveBarbero').value;
-            const claveCorrecta = "LeoBarber2026"; // <-- TU CONTRASEÑA
-            
-            if (claveIngresada === claveCorrecta) {
-                sessionStorage.setItem('adminLogueado', 'true');
-                
-                document.getElementById('pantallaBloqueo').classList.add('hidden');
-                
-                const panel = document.getElementById('panelAdministrador');
-                panel.classList.remove('hidden');
-                panel.classList.add('flex');
-                
-                const adminDate = document.getElementById('admin-date');
-                if(adminDate) {
-                    adminDate.value = new Date().toISOString().split('T')[0];
-                    adminDate.addEventListener('change', cargarTurnosAdmin);
-                    cargarTurnosAdmin();
-                }
-            } else {
-                alert("Contraseña incorrecta. Acceso denegado.");
-            }
-        }
+        // 2. INGRESAR CON CONTRASEÑA (Validada en el servidor)
+        document.getElementById('loginAdminForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const claveInput = document.getElementById('claveBarbero');
+            const submitBtn = document.getElementById('loginSubmitBtn');
+            const clave = claveInput.value;
 
-      // 3. BUSCAR LOS TURNOS EN LA BASE DE DATOS
-        async function cargarTurnosAdmin() {
-            const adminDate = document.getElementById('admin-date');
-            const adminTurnos = document.getElementById('admin-turnos');
-            if (!adminDate || !adminTurnos) return;
-            
-            const fecha = adminDate.value;
-            
-            // EL TRUCO DEL SCROLL: Centramos la caja SOLO cuando está cargando o vacía
-            adminTurnos.className = 'flex-1 overflow-y-auto border border-neutral-800/80 rounded-2xl p-4 flex flex-col items-center justify-center';
-            adminTurnos.innerHTML = '<p class="text-gray-400 text-sm">Buscando turnos...</p>';
+            if (!clave) return;
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Verificando...';
 
             try {
-                const res = await fetch(`${BACKEND_URL}/api/turnos/${fecha}`);
-                const turnos = await res.json();
-
-                adminTurnos.innerHTML = ''; 
-
-                if (turnos.length === 0) {
-                    adminTurnos.innerHTML = '<p class="text-gray-500 text-sm text-center">No hay turnos reservados.</p>';
-                    return;
-                }
-
-                // SI HAY TURNOS: Quitamos el centrado para que el scroll fluya perfecto
-                adminTurnos.className = 'flex-1 overflow-y-auto border border-neutral-800/80 rounded-2xl p-4 flex flex-col gap-3';
-
-                // Ordenar de más temprano a más tarde
-                turnos.sort((a, b) => a.time.localeCompare(b.time));
-
-                // Crear las tarjetas con ambos botones (Modificar y Borrar)
-                turnos.forEach(turno => {
-                    const div = document.createElement('div');
-                    div.className = 'w-full bg-[#1a1a1a] border border-neutral-800 rounded-xl p-4 flex flex-col shrink-0 shadow-inner';
-                    div.innerHTML = `
-                        <div class="flex justify-between items-center border-b border-neutral-800 pb-2 mb-2">
-                            <span class="text-green-400 font-bold text-xl">${turno.time}</span>
-                            <div class="flex gap-2">
-                                <button onclick="modificarTurnoAdmin('${turno.id}', '${fecha}', '${turno.clientName}', '${turno.email}', '${turno.time}')" class="text-blue-400 hover:text-white text-[10px] font-bold uppercase tracking-widest bg-blue-500/10 hover:bg-blue-600 px-3 py-1.5 rounded-lg transition-all border border-blue-900/50">
-                                    Modificar
-                                </button>
-                                <button onclick="eliminarTurnoAdmin('${turno.id}')" class="text-red-400 hover:text-white text-[10px] font-bold uppercase tracking-widest bg-red-500/10 hover:bg-red-600 px-3 py-1.5 rounded-lg transition-all border border-red-900/50">
-                                    Borrar
-                                </button>
-                            </div>
-                        </div>
-                        <div>
-                            <p class="text-white text-sm font-bold uppercase">${turno.clientName}</p>
-                            <p class="text-gray-400 text-xs mt-0.5">${turno.email}</p>
-                        </div>
-                    `;
-                    adminTurnos.appendChild(div);
-                });
-
-            } catch (error) {
-                adminTurnos.innerHTML = '<p class="text-red-400 text-sm text-center mt-4">Error al cargar los turnos.</p>';
-            }
-        }
-
-        // 4. MODIFICAR UN TURNO (Con detector de turnos encimados)
-        async function modificarTurnoAdmin(id, fecha, nombre, email, horaAntigua) {
-            const nuevaHora = prompt(`Modificando el turno de ${nombre}.\nHorario actual: ${horaAntigua}\n\nIngresa el nuevo horario (ej: 17:30):`, horaAntigua);
-            
-            // Si cancela o pone la misma hora, no hacemos nada
-            if (!nuevaHora || nuevaHora === horaAntigua) return;
-
-            try {
-                // 1. Verificamos si la nueva hora ya está ocupada por otro cliente
-                const resCheck = await fetch(`${BACKEND_URL}/api/turnos/${fecha}`);
-                const turnosDelDia = await resCheck.json();
-                
-                const ocupado = turnosDelDia.some(t => t.time === nuevaHora && t.id !== id);
-                
-                if (ocupado) {
-                    const confirmar = confirm(`¡CUIDADO! Ya hay otro cliente agendado a las ${nuevaHora}.\n¿Estás seguro de que querés encimar este turno?`);
-                    if (!confirmar) return; // Si pone cancelar, detenemos todo
-                }
-
-                // 2. Modificamos el turno si está libre o si el admin confirmó encimarlo
-                const res = await fetch(`${BACKEND_URL}/api/turnos/${id}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ time: nuevaHora, date: fecha, clientName: nombre, email: email })
+                const res = await fetch(`${BACKEND_URL}/api/admin/login`, {
+                    method: 'POST',
+                    headers: { 'x-admin-password': clave }
                 });
 
                 if (res.ok) {
-                    cargarTurnosAdmin(); 
+                    sessionStorage.setItem('adminPassword', clave);
+                    claveInput.value = '';
+                    mostrarPanelAdmin();
                 } else {
-                    // Truco de seguridad por si el servidor rechaza el PUT
-                    await fetch(`${BACKEND_URL}/api/turnos/${id}`, { method: 'DELETE' });
-                    await fetch(`${BACKEND_URL}/api/turnos`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ id: id, time: nuevaHora, date: fecha, clientName: nombre, email: email })
-                    });
-                    cargarTurnosAdmin();
+                    alert('Contraseña incorrecta. Acceso denegado.');
                 }
             } catch (error) {
-                alert('Hubo un error de conexión al intentar modificar el turno.');
+                alert('Error de conexión con el servidor. Intentá nuevamente.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Ingresar al panel';
+            }
+        });
+
+        function mostrarPanelAdmin() {
+            document.getElementById('loginAdminForm').classList.add('hidden');
+
+            const panel = document.getElementById('panelAdministrador');
+            panel.classList.remove('hidden');
+            panel.classList.add('flex');
+
+            const logoutBtn = document.getElementById('adminLogoutBtn');
+            logoutBtn.classList.remove('hidden');
+            logoutBtn.classList.add('flex');
+
+            const adminDate = document.getElementById('admin-date');
+            adminDate.value = obtenerFechaArgentina();
+            adminDate.addEventListener('change', cargarTurnosAdmin);
+
+            cargarConfiguracionAdmin();
+            cargarTurnosAdmin();
+        }
+
+        // 3. CARGAR Y GUARDAR SERVICIO / PRECIO
+        async function cargarConfiguracionAdmin() {
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/config`);
+                if (!res.ok) return;
+                const config = await res.json();
+
+                document.getElementById('configServiceName').value = config.serviceName || 'Corte Clásico';
+                document.getElementById('configPrice').value = config.price ?? 15000;
+            } catch (error) {
+                // Mantiene campos vacíos si falla la carga inicial
             }
         }
-        // 5. BORRAR UN TURNO (LIBERAR HORARIO)
-        async function eliminarTurnoAdmin(id) {
-            if(!confirm('¿Seguro que querés ELIMINAR este turno? El horario volverá a estar disponible para los clientes.')) return;
-            
+
+        document.getElementById('configForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const serviceName = document.getElementById('configServiceName').value.trim();
+            const price = Number(document.getElementById('configPrice').value);
+            const saveBtn = document.getElementById('saveConfigBtn');
+            const badge = document.getElementById('configStatusBadge');
+
+            if (!serviceName || !Number.isFinite(price) || price < 0) {
+                alert('Ingresá un nombre de servicio y un precio válido.');
+                return;
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Guardando...';
+
             try {
-                const res = await fetch(`${BACKEND_URL}/api/turnos/${id}`, { method: 'DELETE' });
-                if(res.ok) {
-                    cargarTurnosAdmin(); // Recarga la lista automáticamente
+                const res = await fetch(`${BACKEND_URL}/api/config`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': getAdminPassword()
+                    },
+                    body: JSON.stringify({ serviceName, price })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 401) {
+                    alert('Tu sesión expiró. Ingresá nuevamente.');
+                    cerrarSesionAdmin();
+                    return;
+                }
+
+                if (!res.ok) {
+                    alert(data.error || 'No se pudo actualizar el servicio.');
+                    return;
+                }
+
+                badge.classList.remove('hidden');
+                setTimeout(() => badge.classList.add('hidden'), 3000);
+            } catch (error) {
+                alert('Error de conexión al guardar la configuración.');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Guardar cambios de servicio';
+            }
+        });
+
+        // 4. CARGAR TURNOS DEL DÍA (Ruta protegida)
+        async function cargarTurnosAdmin() {
+            const adminDate = document.getElementById('admin-date');
+            const adminTurnos = document.getElementById('admin-turnos');
+            const turnosCount = document.getElementById('turnosCount');
+            if (!adminDate || !adminTurnos) return;
+
+            const fecha = adminDate.value;
+            if (!fecha) return;
+
+            adminTurnos.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-10 gap-3">
+                    <div class="spinner"></div>
+                    <p class="text-[#8a8f98] text-xs">Cargando agenda...</p>
+                </div>
+            `;
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/admin/turnos/${encodeURIComponent(fecha)}`, {
+                    headers: { 'x-admin-password': getAdminPassword() }
+                });
+
+                if (res.status === 401) {
+                    alert('Sesión no autorizada. Ingresá nuevamente.');
+                    cerrarSesionAdmin();
+                    return;
+                }
+
+                if (!res.ok) {
+                    throw new Error('Error al obtener los turnos');
+                }
+
+                const turnos = await res.json();
+                turnos.sort((a, b) => a.time.localeCompare(b.time));
+                turnosActualesDelDia = turnos;
+
+                if (turnosCount) {
+                    turnosCount.textContent = `${turnos.length} ${turnos.length === 1 ? 'turno' : 'turnos'}`;
+                }
+
+                adminTurnos.innerHTML = '';
+
+                if (turnos.length === 0) {
+                    adminTurnos.innerHTML = '<p class="text-[#555a64] text-xs text-center py-8">No hay turnos reservados para este día.</p>';
+                    return;
+                }
+
+                // Construcción segura del DOM (sin innerHTML con datos de usuario)
+                turnos.forEach(turno => {
+                    const card = document.createElement('div');
+                    card.className = 'w-full bg-[#141518] border border-white/[0.08] rounded-xl p-3.5 flex flex-col gap-2.5';
+
+                    const topRow = document.createElement('div');
+                    topRow.className = 'flex items-center justify-between border-b border-white/[0.06] pb-2.5';
+
+                    const timeBadge = document.createElement('span');
+                    timeBadge.className = 'text-emerald-400 font-semibold text-base tabular-nums';
+                    timeBadge.textContent = `${turno.time} hs`;
+
+                    const actionsDiv = document.createElement('div');
+                    actionsDiv.className = 'flex items-center gap-2';
+
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'text-xs font-medium text-[#f7f8f8] bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] px-2.5 py-1 rounded-md transition cursor-pointer';
+                    editBtn.textContent = 'Modificar';
+                    editBtn.addEventListener('click', () => abrirModalModificar(turno));
+
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.className = 'text-xs font-medium text-red-400 hover:text-red-300 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 px-2.5 py-1 rounded-md transition cursor-pointer';
+                    deleteBtn.textContent = 'Borrar';
+                    deleteBtn.addEventListener('click', () => eliminarTurnoAdmin(turno.id, turno.clientName, turno.time));
+
+                    actionsDiv.appendChild(editBtn);
+                    actionsDiv.appendChild(deleteBtn);
+
+                    topRow.appendChild(timeBadge);
+                    topRow.appendChild(actionsDiv);
+
+                    const infoDiv = document.createElement('div');
+                    infoDiv.className = 'flex flex-col';
+
+                    const nameEl = document.createElement('p');
+                    nameEl.className = 'text-sm font-medium text-[#f7f8f8] truncate';
+                    nameEl.textContent = turno.clientName;
+
+                    const emailEl = document.createElement('p');
+                    emailEl.className = 'text-xs text-[#8a8f98] truncate mt-0.5';
+                    emailEl.textContent = turno.email;
+
+                    infoDiv.appendChild(nameEl);
+                    infoDiv.appendChild(emailEl);
+
+                    card.appendChild(topRow);
+                    card.appendChild(infoDiv);
+                    adminTurnos.appendChild(card);
+                });
+
+            } catch (error) {
+                adminTurnos.innerHTML = '<p class="text-red-400 text-xs text-center py-8">Error al conectar con el servidor.</p>';
+            }
+        }
+
+        // 5. MODAL Y LÓGICA PARA MODIFICAR UN TURNO
+        function abrirModalModificar(turno) {
+            turnoEnEdicion = turno;
+
+            document.getElementById('modalClienteNombre').textContent = turno.clientName;
+            document.getElementById('modalHoraActual').textContent = `Horario actual: ${turno.time} hs`;
+
+            const select = document.getElementById('modalNuevoHorario');
+            select.innerHTML = '';
+
+            HORARIOS_VALIDOS.forEach(hora => {
+                const option = document.createElement('option');
+                option.value = hora;
+
+                const ocupadoPorOtro = turnosActualesDelDia.some(t => t.time === hora && t.id !== turno.id);
+                if (hora === turno.time) {
+                    option.textContent = `${hora} hs (Actual)`;
+                    option.selected = true;
+                } else if (ocupadoPorOtro) {
+                    option.textContent = `${hora} hs (Ocupado)`;
                 } else {
-                    alert('Hubo un problema al borrar el turno.');
+                    option.textContent = `${hora} hs (Disponible)`;
+                }
+
+                select.appendChild(option);
+            });
+
+            const modal = document.getElementById('editModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function cerrarModalModificar() {
+            turnoEnEdicion = null;
+            const modal = document.getElementById('editModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function confirmarModificacionTurno() {
+            if (!turnoEnEdicion) return;
+
+            const nuevaHora = document.getElementById('modalNuevoHorario').value;
+            if (!nuevaHora || nuevaHora === turnoEnEdicion.time) {
+                cerrarModalModificar();
+                return;
+            }
+
+            const btn = document.getElementById('confirmarCambioBtn');
+            btn.disabled = true;
+            btn.textContent = 'Guardando...';
+
+            try {
+                let res = await fetch(`${BACKEND_URL}/api/turnos/${encodeURIComponent(turnoEnEdicion.id)}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': getAdminPassword()
+                    },
+                    body: JSON.stringify({ time: nuevaHora, forzar: false })
+                });
+
+                // Si el horario ya está ocupado, pedir confirmación explícita para encimar
+                if (res.status === 409) {
+                    const confirmarEncimar = confirm(`Ya existe otro cliente agendado a las ${nuevaHora} hs.\n¿Querés encimar este turno de todas formas?`);
+                    if (!confirmarEncimar) {
+                        btn.disabled = false;
+                        btn.textContent = 'Guardar horario';
+                        return;
+                    }
+
+                    res = await fetch(`${BACKEND_URL}/api/turnos/${encodeURIComponent(turnoEnEdicion.id)}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'x-admin-password': getAdminPassword()
+                        },
+                        body: JSON.stringify({ time: nuevaHora, forzar: true })
+                    });
+                }
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    alert(data.error || 'No se pudo modificar el turno.');
+                    return;
+                }
+
+                cerrarModalModificar();
+                cargarTurnosAdmin();
+            } catch (error) {
+                alert('Error de conexión al modificar el turno.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Guardar horario';
+            }
+        }
+
+        // 6. ELIMINAR TURNO (Ruta protegida)
+        async function eliminarTurnoAdmin(id, nombre, hora) {
+            if (!confirm(`¿Seguro que querés eliminar el turno de ${nombre} a las ${hora} hs?\nEl horario volverá a quedar libre.`)) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/admin/turnos/${encodeURIComponent(id)}`, {
+                    method: 'DELETE',
+                    headers: { 'x-admin-password': getAdminPassword() }
+                });
+
+                const data = await res.json();
+
+                if (res.status === 401) {
+                    alert('Sesión expirada. Ingresá nuevamente.');
+                    cerrarSesionAdmin();
+                    return;
+                }
+
+                if (res.ok) {
+                    cargarTurnosAdmin();
+                } else {
+                    alert(data.error || 'No se pudo borrar el turno.');
                 }
             } catch (error) {
                 alert('Error de conexión con el servidor.');
