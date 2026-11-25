@@ -79,7 +79,7 @@
         <div class="mb-6">
             <h1 class="text-2xl sm:text-[26px] font-semibold tracking-tight leading-snug">
                 <span class="text-[#f7f8f8]">Gestión del local.</span>
-                <span class="text-[#8a8f98]">Administrá la agenda diaria y el valor del servicio.</span>
+                <span class="text-[#8a8f98]">Administrá la agenda diaria, días cerrados y tarifas.</span>
             </h1>
         </div>
 
@@ -136,7 +136,34 @@
                 </button>
             </form>
 
-            <!-- BLOQUE B: AGENDA DE TURNOS -->
+            <!-- BLOQUE B: BLOQUEO DE DÍAS CERRADOS -->
+            <div class="bg-[#0f1012] border border-white/[0.08] rounded-2xl p-5 flex flex-col gap-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
+                <div>
+                    <p class="text-[11px] font-mono uppercase tracking-wider text-[#8a8f98]">Disponibilidad del local</p>
+                    <h2 class="text-sm font-semibold text-[#f7f8f8] mt-0.5">Bloquear días cerrados</h2>
+                </div>
+
+                <form id="blockDateForm" class="flex flex-col sm:flex-row gap-2.5 min-w-0">
+                    <div class="flex-1 min-w-0 overflow-hidden rounded-lg bg-[#141518] border border-white/[0.08] focus-within:border-white/25 transition">
+                        <input type="date" id="blockDateInput" required
+                            class="w-full max-w-full min-w-0 block bg-transparent text-[#f7f8f8] px-3.5 py-2 text-sm [color-scheme:dark] focus:outline-none">
+                    </div>
+                    <button id="blockDateBtn" type="submit"
+                        class="bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 font-medium rounded-lg px-4 py-2 text-xs transition shrink-0 cursor-pointer">
+                        Bloquear día
+                    </button>
+                </form>
+
+                <!-- Lista de días actualmente bloqueados -->
+                <div class="flex flex-col gap-2">
+                    <span class="text-xs font-medium text-[#8a8f98]">Días cerrados actualmente</span>
+                    <div id="blockedDatesList" class="flex flex-col gap-1.5 max-h-[160px] overflow-y-auto pr-1">
+                        <p class="text-xs text-[#555a64]">No hay días bloqueados.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BLOQUE C: AGENDA DE TURNOS -->
             <div class="bg-[#0f1012] border border-white/[0.08] rounded-2xl p-5 flex flex-col gap-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
 
                 <!-- Selector de Fecha y Botón Actualizar -->
@@ -152,6 +179,18 @@
                         <input type="date" id="admin-date"
                             class="w-full max-w-full min-w-0 block bg-transparent text-[#f7f8f8] px-3.5 py-2.5 text-sm [color-scheme:dark] focus:outline-none">
                     </div>
+                </div>
+
+                <!-- Aviso si la fecha consultada en agenda está bloqueada -->
+                <div id="agendaBlockedBanner" class="hidden bg-red-500/10 border border-red-500/25 rounded-xl px-3.5 py-2.5 items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-red-400 shrink-0"></span>
+                        <span class="text-xs font-medium text-red-300">Día bloqueado (Local cerrado)</span>
+                    </div>
+                    <button type="button" onclick="desbloquearFechaActualAgenda()"
+                        class="text-[11px] font-medium text-[#f7f8f8] bg-white/[0.08] hover:bg-white/[0.15] border border-white/[0.1] px-2.5 py-1 rounded-md transition shrink-0 cursor-pointer">
+                        Habilitar
+                    </button>
                 </div>
 
                 <div class="h-px bg-white/[0.06] w-full"></div>
@@ -209,6 +248,7 @@
         ];
 
         let turnosActualesDelDia = [];
+        let diasBloqueadosActuales = [];
         let turnoEnEdicion = null;
 
         // Fecha actual en Argentina (UTC-3)
@@ -223,6 +263,13 @@
 
             const map = Object.fromEntries(partes.map(p => [p.type, p.value]));
             return `${map.year}-${map.month}-${map.day}`;
+        }
+
+        function formatearFechaLegible(fechaISO) {
+            const [year, month, day] = fechaISO.split('-');
+            const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+            const mesTexto = meses[Number(month) - 1] || month;
+            return `${day} ${mesTexto} ${year}`;
         }
 
         function getAdminPassword() {
@@ -244,7 +291,7 @@
             }
         });
 
-        // 2. INGRESAR CON CONTRASEÑA (Validada en el servidor)
+        // 2. INGRESAR CON CONTRASEÑA
         document.getElementById('loginAdminForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             const claveInput = document.getElementById('claveBarbero');
@@ -288,15 +335,24 @@
             logoutBtn.classList.remove('hidden');
             logoutBtn.classList.add('flex');
 
+            const hoyArg = obtenerFechaArgentina();
+
             const adminDate = document.getElementById('admin-date');
-            adminDate.value = obtenerFechaArgentina();
-            adminDate.addEventListener('change', cargarTurnosAdmin);
+            adminDate.value = hoyArg;
+            adminDate.addEventListener('change', () => {
+                actualizarBannerDiaBloqueado();
+                cargarTurnosAdmin();
+            });
+
+            const blockDateInput = document.getElementById('blockDateInput');
+            blockDateInput.value = hoyArg;
+            blockDateInput.min = hoyArg;
 
             cargarConfiguracionAdmin();
             cargarTurnosAdmin();
         }
 
-        // 3. CARGAR Y GUARDAR SERVICIO / PRECIO
+        // 3. CARGAR Y GUARDAR SERVICIO / PRECIO / DÍAS BLOQUEADOS
         async function cargarConfiguracionAdmin() {
             try {
                 const res = await fetch(`${BACKEND_URL}/api/config`);
@@ -305,8 +361,12 @@
 
                 document.getElementById('configServiceName').value = config.serviceName || 'Corte Clásico';
                 document.getElementById('configPrice').value = config.price ?? 15000;
+
+                diasBloqueadosActuales = Array.isArray(config.blockedDates) ? config.blockedDates : [];
+                renderizarDiasBloqueados();
+                actualizarBannerDiaBloqueado();
             } catch (error) {
-                // Mantiene campos vacíos si falla la carga inicial
+                // Mantiene estado por defecto si falla la carga inicial
             }
         }
 
@@ -358,7 +418,163 @@
             }
         });
 
-        // 4. CARGAR TURNOS DEL DÍA (Ruta protegida)
+        // 4. BLOQUEAR Y DESBLOQUEAR DÍAS
+        function renderizarDiasBloqueados() {
+            const listaEl = document.getElementById('blockedDatesList');
+            if (!listaEl) return;
+
+            listaEl.innerHTML = '';
+
+            if (diasBloqueadosActuales.length === 0) {
+                listaEl.innerHTML = '<p class="text-xs text-[#555a64]">No hay días bloqueados.</p>';
+                return;
+            }
+
+            diasBloqueadosActuales.forEach(fecha => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-[#141518] border border-white/[0.08] rounded-lg px-3 py-2';
+
+                const info = document.createElement('div');
+                info.className = 'flex items-center gap-2';
+
+                const dot = document.createElement('span');
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-red-400';
+
+                const text = document.createElement('span');
+                text.className = 'text-xs font-medium text-[#f7f8f8] tabular-nums';
+                text.textContent = `${formatearFechaLegible(fecha)} (${fecha})`;
+
+                info.appendChild(dot);
+                info.appendChild(text);
+
+                const unblockBtn = document.createElement('button');
+                unblockBtn.type = 'button';
+                unblockBtn.className = 'text-[11px] font-medium text-[#8a8f98] hover:text-[#f7f8f8] bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] px-2.5 py-1 rounded transition cursor-pointer';
+                unblockBtn.textContent = 'Habilitar';
+                unblockBtn.addEventListener('click', () => desbloquearFecha(fecha));
+
+                row.appendChild(info);
+                row.appendChild(unblockBtn);
+                listaEl.appendChild(row);
+            });
+        }
+
+        function actualizarBannerDiaBloqueado() {
+            const adminDate = document.getElementById('admin-date');
+            const banner = document.getElementById('agendaBlockedBanner');
+            if (!adminDate || !banner) return;
+
+            if (diasBloqueadosActuales.includes(adminDate.value)) {
+                banner.classList.remove('hidden');
+                banner.classList.add('flex');
+            } else {
+                banner.classList.add('hidden');
+                banner.classList.remove('flex');
+            }
+        }
+
+        document.getElementById('blockDateForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const input = document.getElementById('blockDateInput');
+            const btn = document.getElementById('blockDateBtn');
+            const fecha = input.value;
+
+            if (!fecha) return;
+
+            if (diasBloqueadosActuales.includes(fecha)) {
+                alert('Ese día ya se encuentra bloqueado.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Bloqueando...';
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/admin/dias-bloqueados`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': getAdminPassword()
+                    },
+                    body: JSON.stringify({ date: fecha })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 401) {
+                    alert('Sesión expirada. Ingresá nuevamente.');
+                    cerrarSesionAdmin();
+                    return;
+                }
+
+                // Opción A: si hay turnos agendados, avisar y llevar la agenda a esa fecha
+                if (res.status === 409) {
+                    alert(data.error || 'No se puede bloquear este día porque tiene turnos agendados. Debés borrar los turnos primero antes de bloquear el día.');
+                    const adminDate = document.getElementById('admin-date');
+                    if (adminDate && adminDate.value !== fecha) {
+                        adminDate.value = fecha;
+                        actualizarBannerDiaBloqueado();
+                        cargarTurnosAdmin();
+                    }
+                    return;
+                }
+
+                if (!res.ok) {
+                    alert(data.error || 'No se pudo bloquear el día.');
+                    return;
+                }
+
+                diasBloqueadosActuales = Array.isArray(data.blockedDates) ? data.blockedDates : [];
+                renderizarDiasBloqueados();
+                actualizarBannerDiaBloqueado();
+            } catch (error) {
+                alert('Error de conexión al intentar bloquear el día.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Bloquear día';
+            }
+        });
+
+        async function desbloquearFecha(fecha) {
+            if (!confirm(`¿Querés volver a habilitar el día ${formatearFechaLegible(fecha)} para que los clientes puedan reservar?`)) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/admin/dias-bloqueados/${encodeURIComponent(fecha)}`, {
+                    method: 'DELETE',
+                    headers: { 'x-admin-password': getAdminPassword() }
+                });
+
+                const data = await res.json();
+
+                if (res.status === 401) {
+                    alert('Sesión expirada. Ingresá nuevamente.');
+                    cerrarSesionAdmin();
+                    return;
+                }
+
+                if (!res.ok) {
+                    alert(data.error || 'No se pudo habilitar el día.');
+                    return;
+                }
+
+                diasBloqueadosActuales = Array.isArray(data.blockedDates) ? data.blockedDates : [];
+                renderizarDiasBloqueados();
+                actualizarBannerDiaBloqueado();
+            } catch (error) {
+                alert('Error de conexión al intentar habilitar el día.');
+            }
+        }
+
+        function desbloquearFechaActualAgenda() {
+            const adminDate = document.getElementById('admin-date');
+            if (adminDate && adminDate.value) {
+                desbloquearFecha(adminDate.value);
+            }
+        }
+
+        // 5. CARGAR TURNOS DEL DÍA (Ruta protegida)
         async function cargarTurnosAdmin() {
             const adminDate = document.getElementById('admin-date');
             const adminTurnos = document.getElementById('admin-turnos');
@@ -367,6 +583,8 @@
 
             const fecha = adminDate.value;
             if (!fecha) return;
+
+            actualizarBannerDiaBloqueado();
 
             adminTurnos.innerHTML = `
                 <div class="flex flex-col items-center justify-center py-10 gap-3">
@@ -405,7 +623,6 @@
                     return;
                 }
 
-                // Construcción segura del DOM (sin innerHTML con datos de usuario)
                 turnos.forEach(turno => {
                     const card = document.createElement('div');
                     card.className = 'w-full bg-[#141518] border border-white/[0.08] rounded-xl p-3.5 flex flex-col gap-2.5';
@@ -462,7 +679,7 @@
             }
         }
 
-        // 5. MODAL Y LÓGICA PARA MODIFICAR UN TURNO
+        // 6. MODAL Y LÓGICA PARA MODIFICAR UN TURNO
         function abrirModalModificar(turno) {
             turnoEnEdicion = turno;
 
@@ -524,7 +741,6 @@
                     body: JSON.stringify({ time: nuevaHora, forzar: false })
                 });
 
-                // Si el horario ya está ocupado, pedir confirmación explícita para encimar
                 if (res.status === 409) {
                     const confirmarEncimar = confirm(`Ya existe otro cliente agendado a las ${nuevaHora} hs.\n¿Querés encimar este turno de todas formas?`);
                     if (!confirmarEncimar) {
@@ -560,7 +776,7 @@
             }
         }
 
-        // 6. ELIMINAR TURNO (Ruta protegida)
+        // 7. ELIMINAR TURNO (Ruta protegida)
         async function eliminarTurnoAdmin(id, nombre, hora) {
             if (!confirm(`¿Seguro que querés eliminar el turno de ${nombre} a las ${hora} hs?\nEl horario volverá a quedar libre.`)) {
                 return;
