@@ -22,6 +22,20 @@
         ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.25); }
         input { caret-color: #f7f8f8; }
 
+        /* Corrección de ancho nativo en iOS/móviles para inputs de fecha */
+        input[type="date"] {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        input[type="date"]::-webkit-date-and-time-value {
+            text-align: left;
+        }
+
         /* Spinner minimalista */
         .spinner {
             width: 22px;
@@ -34,19 +48,6 @@
         @keyframes spin {
             to { transform: rotate(360deg); }
         }
-    input[type="date"] {
-            display: block;
-            width: 100%;
-            max-width: 100%;
-            min-width: 0;
-            box-sizing: border-box;
-            -webkit-appearance: none;
-            appearance: none;
-        }
-        input[type="date"]::-webkit-date-and-time-value {
-            text-align: left;
-        }
-    
     </style>
 </head>
 <body class="min-h-[100dvh] w-full flex flex-col bg-[#08090a] text-[#f7f8f8] selection:bg-white/20 selection:text-white">
@@ -55,7 +56,6 @@
     <header class="w-full border-b border-white/[0.08] bg-[#08090a]/80 backdrop-blur-md sticky top-0 z-20">
         <div class="max-w-md mx-auto px-5 h-14 flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-                <!-- Ícono geométrico minimalista -->
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="text-[#f7f8f8]">
                     <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.75"/>
                     <path d="M7.5 16.5L16.5 7.5M12 18L18 12M6 12L12 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
@@ -76,7 +76,7 @@
     <!-- Contenedor Principal -->
     <main class="flex-1 w-full max-w-md mx-auto px-5 py-7 flex flex-col">
 
-        <!-- Cabecera Editorial (Estilo bicolor) -->
+        <!-- Cabecera Editorial -->
         <div class="mb-6">
             <h1 class="text-2xl sm:text-[26px] font-semibold tracking-tight leading-snug">
                 <span class="text-[#f7f8f8]">Tu próximo corte.</span>
@@ -146,6 +146,7 @@
                 <div class="flex flex-col gap-1.5 min-w-0">
                     <label for="datePicker" class="text-xs font-medium text-[#8a8f98] flex items-center justify-between">
                         <span>Fecha del turno</span>
+                        <span class="text-[11px] font-mono text-[#555a64]">ARG (UTC-3)</span>
                     </label>
                     <div class="w-full overflow-hidden rounded-lg bg-[#141518] border border-white/[0.08] focus-within:border-white/25 transition">
                         <input id="datePicker" type="date"
@@ -318,6 +319,25 @@
                 }
 
                 const data = await res.json();
+
+                // Si el día está bloqueado / cerrado por el barbero
+                if (data.bloqueado) {
+                    localStorage.removeItem('miTurnoHora');
+                    localStorage.removeItem('miTurnoId');
+                    mostrarMiTurno();
+
+                    timeSlots.innerHTML = `
+                        <div class="bg-[#141518] border border-white/[0.08] rounded-xl p-6 text-center flex flex-col items-center gap-2 my-1">
+                            <div class="w-9 h-9 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 mb-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+                            </div>
+                            <p class="text-sm font-semibold text-[#f7f8f8]">Local cerrado</p>
+                            <p class="text-xs text-[#8a8f98] max-w-[240px] leading-relaxed">No hay atención disponible para esta fecha. Seleccioná otro día en el calendario.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
                 const horasOcupadas = Array.isArray(data.ocupados) ? data.ocupados : [];
                 const miTurnoEnBD = data.miTurno || null;
 
