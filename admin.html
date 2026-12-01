@@ -298,6 +298,28 @@
             return `${map.year}-${map.month}-${map.day}`;
         }
 
+        // Fecha y hora actual en Argentina (UTC-3)
+        function obtenerAhoraArgentina() {
+            const ahora = new Date();
+            const partes = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'America/Argentina/Buenos_Aires',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }).formatToParts(ahora);
+
+            const map = Object.fromEntries(partes.map(p => [p.type, p.value]));
+            const hora = map.hour === '24' ? '00' : map.hour;
+
+            return {
+                fecha: `${map.year}-${map.month}-${map.day}`,
+                hora: `${hora}:${map.minute}`
+            };
+        }
+
         function formatearFechaLegible(fechaISO) {
             const [year, month, day] = fechaISO.split('-');
             const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -651,8 +673,15 @@
                     throw new Error('Error al obtener los turnos');
                 }
 
-                const turnos = await res.json();
-                turnos.sort((a, b) => a.time.localeCompare(b.time));
+                const turnosRaw = await res.json();
+                const ahoraArg = obtenerAhoraArgentina();
+                const turnos = (Array.isArray(turnosRaw) ? turnosRaw : [])
+                    .filter(turno => {
+                        if (fecha < ahoraArg.fecha) return false;
+                        if (fecha === ahoraArg.fecha && turno.time <= ahoraArg.hora) return false;
+                        return true;
+                    })
+                    .sort((a, b) => a.time.localeCompare(b.time));
                 turnosActualesDelDia = turnos;
 
                 if (turnosCount) {
