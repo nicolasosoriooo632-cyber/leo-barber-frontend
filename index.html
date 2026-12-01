@@ -166,7 +166,6 @@
                 <div class="flex flex-col gap-1.5 min-w-0">
                     <label for="datePicker" class="text-xs font-medium text-[#8a8f98] flex items-center justify-between">
                         <span>Fecha del turno</span>
-                        <span class="text-[11px] font-mono text-[#555a64]">ARG (UTC-3)</span>
                     </label>
                     <div class="w-full overflow-hidden rounded-lg bg-[#141518] border border-white/[0.08] focus-within:border-white/25 transition">
                         <input id="datePicker" type="date"
@@ -408,10 +407,10 @@
                                 <span class="text-[11px] font-medium uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded">Tu turno</span>
                             `;
                         } else {
-                            btn.className += 'bg-[#121316] border border-white/[0.04] text-[#555a64] cursor-not-allowed';
+                            btn.className += 'bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 cursor-not-allowed';
                             btn.innerHTML = `
-                                <span class="font-medium tabular-nums">${time}</span>
-                                <span class="text-[11px] uppercase tracking-wider text-[#555a64]">Reservado</span>
+                                <span class="font-semibold tabular-nums text-yellow-300">${time}</span>
+                                <span class="text-[11px] font-medium uppercase tracking-wider bg-yellow-500/20 text-yellow-300 px-2 py-0.5 rounded">Reservado</span>
                             `;
                         }
                     } else if (esHorarioPasado) {
