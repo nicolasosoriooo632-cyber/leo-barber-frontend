@@ -230,7 +230,7 @@
         </div>
     </main>
 
-    <!-- MODAL PARA MODIFICAR HORARIO -->
+    <!-- MODAL PARA REPROGRAMAR DÍA Y HORARIO (ETAPA 2B) -->
     <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
         <div class="w-full max-w-sm bg-[#0f1012] border border-white/[0.12] rounded-2xl p-5 flex flex-col gap-4 shadow-2xl">
             <div>
@@ -239,8 +239,21 @@
                 <p id="modalHoraActual" class="text-xs text-[#8a8f98] mt-0.5"></p>
             </div>
 
+            <div class="flex flex-col gap-1.5 min-w-0">
+                <label for="modalNuevaFecha" class="text-xs font-medium text-[#8a8f98]">Nueva fecha</label>
+                <div class="w-full overflow-hidden rounded-lg bg-[#141518] border border-white/[0.1] focus-within:border-white/25 transition">
+                    <input type="date" id="modalNuevaFecha"
+                        class="w-full max-w-full min-w-0 block bg-transparent text-[#f7f8f8] px-3 py-2.5 text-sm [color-scheme:dark] focus:outline-none">
+                </div>
+            </div>
+
+            <!-- Aviso si la nueva fecha elegida en el modal está bloqueada -->
+            <div id="modalBlockedWarning" class="hidden bg-red-500/10 border border-red-500/25 rounded-lg px-3 py-2 text-xs text-red-300">
+                Este día está bloqueado (Local cerrado). Habilitalo primero o elegí otra fecha.
+            </div>
+
             <div class="flex flex-col gap-1.5">
-                <label for="modalNuevoHorario" class="text-xs font-medium text-[#8a8f98]">Seleccioná el nuevo horario</label>
+                <label for="modalNuevoHorario" class="text-xs font-medium text-[#8a8f98]">Nuevo horario</label>
                 <select id="modalNuevoHorario"
                     class="w-full bg-[#141518] border border-white/[0.1] focus:border-white/25 text-[#f7f8f8] rounded-lg px-3 py-2.5 text-sm focus:outline-none">
                 </select>
@@ -252,8 +265,8 @@
                     Cancelar
                 </button>
                 <button id="confirmarCambioBtn" type="button" onclick="confirmarModificacionTurno()"
-                    class="flex-1 bg-[#f7f8f8] hover:bg-white text-[#08090a] font-medium py-2 rounded-lg text-xs transition cursor-pointer">
-                    Guardar horario
+                    class="flex-1 bg-[#f7f8f8] hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed text-[#08090a] font-medium py-2 rounded-lg text-xs transition cursor-pointer">
+                    Guardar cambios
                 </button>
             </div>
         </div>
@@ -306,6 +319,15 @@
             const logoutBtn = document.getElementById('adminLogoutBtn');
             if (logoutBtn) logoutBtn.addEventListener('click', cerrarSesionAdmin);
 
+            const modalNuevaFecha = document.getElementById('modalNuevaFecha');
+            if (modalNuevaFecha) {
+                modalNuevaFecha.addEventListener('change', () => {
+                    if (modalNuevaFecha.value) {
+                        actualizarDisponibilidadModal(modalNuevaFecha.value);
+                    }
+                });
+            }
+
             if (getAdminPassword()) {
                 mostrarPanelAdmin();
             }
@@ -329,12 +351,14 @@
                     headers: { 'x-admin-password': clave }
                 });
 
+                const data = await res.json().catch(() => ({}));
+
                 if (res.ok) {
                     sessionStorage.setItem('adminPassword', clave);
                     claveInput.value = '';
                     mostrarPanelAdmin();
                 } else {
-                    alert('Contraseña incorrecta. Acceso denegado.');
+                    alert(data.error || 'Contraseña incorrecta. Acceso denegado.');
                 }
             } catch (error) {
                 alert('Error de conexión con el servidor. Intentá nuevamente.');
@@ -527,7 +551,6 @@
                     return;
                 }
 
-                // Opción A: si hay turnos agendados, avisar y llevar la agenda a esa fecha
                 if (res.status === 409) {
                     alert(data.error || 'No se puede bloquear este día porque tiene turnos agendados. Debés borrar los turnos primero antes de bloquear el día.');
                     const adminDate = document.getElementById('admin-date');
@@ -699,13 +722,8 @@
             }
         }
 
-        // 6. MODAL Y LÓGICA PARA MODIFICAR UN TURNO
-        function abrirModalModificar(turno) {
-            turnoEnEdicion = turno;
-
-            document.getElementById('modalClienteNombre').textContent = turno.clientName;
-            document.getElementById('modalHoraActual').textContent = `Horario actual: ${turno.time} hs`;
-
+        // 6. MODAL Y LÓGICA PARA REPROGRAMAR DÍA Y HORARIO (ETAPA 2B)
+        function poblarOpcionesHorarioModal(fechaSeleccionada, turnosDeEsaFecha) {
             const select = document.getElementById('modalNuevoHorario');
             select.innerHTML = '';
 
@@ -713,22 +731,88 @@
                 const option = document.createElement('option');
                 option.value = hora;
 
-                const ocupadoPorOtro = turnosActualesDelDia.some(t => t.time === hora && t.id !== turno.id);
-                if (hora === turno.time) {
+                const esTurnoActual =
+                    turnoEnEdicion &&
+                    fechaSeleccionada === turnoEnEdicion.date &&
+                    hora === turnoEnEdicion.time;
+
+                const ocupadoPorOtro = turnosDeEsaFecha.find(
+                    t => t.time === hora && (!turnoEnEdicion || t.id !== turnoEnEdicion.id)
+                );
+
+                if (esTurnoActual) {
                     option.textContent = `${hora} hs (Actual)`;
                     option.selected = true;
                 } else if (ocupadoPorOtro) {
-                    option.textContent = `${hora} hs (Ocupado)`;
+                    option.textContent = `${hora} hs (Ocupado — ${ocupadoPorOtro.clientName})`;
                 } else {
                     option.textContent = `${hora} hs (Disponible)`;
                 }
 
                 select.appendChild(option);
             });
+        }
+
+        async function actualizarDisponibilidadModal(fechaDestino) {
+            const select = document.getElementById('modalNuevoHorario');
+            const warning = document.getElementById('modalBlockedWarning');
+            const saveBtn = document.getElementById('confirmarCambioBtn');
+
+            const estaBloqueado = diasBloqueadosActuales.includes(fechaDestino);
+
+            if (estaBloqueado) {
+                warning.classList.remove('hidden');
+                select.disabled = true;
+                select.innerHTML = '<option value="">Día cerrado / no disponible</option>';
+                saveBtn.disabled = true;
+                return;
+            }
+
+            warning.classList.add('hidden');
+            select.disabled = true;
+            select.innerHTML = '<option value="">Consultando horarios...</option>';
+            saveBtn.disabled = true;
+
+            try {
+                if (turnoEnEdicion && fechaDestino === turnoEnEdicion.date) {
+                    poblarOpcionesHorarioModal(fechaDestino, turnosActualesDelDia);
+                } else {
+                    const res = await fetch(`${BACKEND_URL}/api/admin/turnos/${encodeURIComponent(fechaDestino)}`, {
+                        headers: { 'x-admin-password': getAdminPassword() }
+                    });
+
+                    if (res.status === 401) {
+                        cerrarSesionAdmin();
+                        return;
+                    }
+
+                    const turnosFechaDestino = res.ok ? await res.json() : [];
+                    poblarOpcionesHorarioModal(fechaDestino, turnosFechaDestino);
+                }
+            } catch (error) {
+                poblarOpcionesHorarioModal(fechaDestino, []);
+            } finally {
+                select.disabled = false;
+                saveBtn.disabled = false;
+            }
+        }
+
+        function abrirModalModificar(turno) {
+            turnoEnEdicion = turno;
+
+            const hoyArg = obtenerFechaArgentina();
+            const fechaInput = document.getElementById('modalNuevaFecha');
+            fechaInput.min = hoyArg;
+            fechaInput.value = turno.date;
+
+            document.getElementById('modalClienteNombre').textContent = turno.clientName;
+            document.getElementById('modalHoraActual').textContent = `Turno actual: ${formatearFechaLegible(turno.date)} · ${turno.time} hs`;
 
             const modal = document.getElementById('editModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+
+            actualizarDisponibilidadModal(turno.date);
         }
 
         function cerrarModalModificar() {
@@ -741,8 +825,17 @@
         async function confirmarModificacionTurno() {
             if (!turnoEnEdicion) return;
 
+            const nuevaFecha = document.getElementById('modalNuevaFecha').value;
             const nuevaHora = document.getElementById('modalNuevoHorario').value;
-            if (!nuevaHora || nuevaHora === turnoEnEdicion.time) {
+
+            if (!nuevaFecha || !nuevaHora) return;
+
+            if (diasBloqueadosActuales.includes(nuevaFecha)) {
+                alert('No se puede reprogramar a un día bloqueado.');
+                return;
+            }
+
+            if (nuevaFecha === turnoEnEdicion.date && nuevaHora === turnoEnEdicion.time) {
                 cerrarModalModificar();
                 return;
             }
@@ -758,14 +851,26 @@
                         'Content-Type': 'application/json',
                         'x-admin-password': getAdminPassword()
                     },
-                    body: JSON.stringify({ time: nuevaHora, forzar: false })
+                    body: JSON.stringify({
+                        date: nuevaFecha,
+                        time: nuevaHora,
+                        forzar: false
+                    })
                 });
 
-                if (res.status === 409) {
-                    const confirmarEncimar = confirm(`Ya existe otro cliente agendado a las ${nuevaHora} hs.\n¿Querés encimar este turno de todas formas?`);
-                    if (!confirmarEncimar) {
+                let data = await res.json();
+
+                if (res.status === 401) {
+                    alert('Sesión expirada. Ingresá nuevamente.');
+                    cerrarSesionAdmin();
+                    return;
+                }
+
+                if (res.status === 409 && !data.blocked) {
+                    const confirmarForzar = confirm(`${data.error}\n¿Querés confirmar el cambio de todas formas?`);
+                    if (!confirmarForzar) {
                         btn.disabled = false;
-                        btn.textContent = 'Guardar horario';
+                        btn.textContent = 'Guardar cambios';
                         return;
                     }
 
@@ -775,11 +880,14 @@
                             'Content-Type': 'application/json',
                             'x-admin-password': getAdminPassword()
                         },
-                        body: JSON.stringify({ time: nuevaHora, forzar: true })
+                        body: JSON.stringify({
+                            date: nuevaFecha,
+                            time: nuevaHora,
+                            forzar: true
+                        })
                     });
+                    data = await res.json();
                 }
-
-                const data = await res.json();
 
                 if (!res.ok) {
                     alert(data.error || 'No se pudo modificar el turno.');
@@ -792,7 +900,7 @@
                 alert('Error de conexión al modificar el turno.');
             } finally {
                 btn.disabled = false;
-                btn.textContent = 'Guardar horario';
+                btn.textContent = 'Guardar cambios';
             }
         }
 
