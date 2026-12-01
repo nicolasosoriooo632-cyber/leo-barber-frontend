@@ -236,6 +236,12 @@
             };
         }
 
+        function esTurnoVencido(fecha, hora) {
+            if (!fecha || !hora) return false;
+            const ahoraArg = obtenerAhoraArgentina();
+            return fecha < ahoraArg.fecha || (fecha === ahoraArg.fecha && hora <= ahoraArg.hora);
+        }
+
         function formatearPrecio(valor) {
             return '$' + Number(valor || 0).toLocaleString('es-AR');
         }
@@ -322,6 +328,15 @@
             const panel = document.getElementById('miTurnoPanel');
             const textoHora = document.getElementById('miTurnoHora');
 
+            if (horaGuardada && fechaGuardada && esTurnoVencido(fechaGuardada, horaGuardada)) {
+                limpiarTurnoLocal();
+                if (panel) {
+                    panel.classList.add('hidden');
+                    panel.classList.remove('flex');
+                }
+                return;
+            }
+
             if (horaGuardada && panel && textoHora) {
                 const etiquetaFecha = fechaGuardada ? `${formatearFechaCorta(fechaGuardada)} · ` : '';
                 textoHora.textContent = `${etiquetaFecha}${horaGuardada} hs`;
@@ -372,7 +387,10 @@
                 }
 
                 const horasOcupadas = Array.isArray(data.ocupados) ? data.ocupados : [];
-                const miTurnoEnBD = data.miTurno || null;
+                const miTurnoEnBD =
+                    data.miTurno && !esTurnoVencido(data.miTurno.date, data.miTurno.time)
+                        ? data.miTurno
+                        : null;
 
                 if (miTurnoEnBD) {
                     localStorage.setItem('miTurnoId', miTurnoEnBD.id);
@@ -396,7 +414,14 @@
                     btn.type = 'button';
                     btn.className = 'flex h-11 w-full items-center justify-between rounded-lg px-3.5 text-sm transition-all duration-150 ';
 
-                    if (isBooked) {
+                    if (esHorarioPasado) {
+                        btn.disabled = true;
+                        btn.className += 'bg-[#121316] border border-white/[0.04] text-[#454952] cursor-not-allowed';
+                        btn.innerHTML = `
+                            <span class="font-medium tabular-nums">${time}</span>
+                            <span class="text-[11px] uppercase tracking-wider text-[#454952]">No disponible</span>
+                        `;
+                    } else if (isBooked) {
                         const esMiTurno = miTurnoEnBD && miTurnoEnBD.time === time;
                         btn.disabled = true;
 
@@ -413,13 +438,6 @@
                                 <span class="text-[11px] font-medium uppercase tracking-wider bg-yellow-500/20 text-yellow-300 px-2 py-0.5 rounded">Reservado</span>
                             `;
                         }
-                    } else if (esHorarioPasado) {
-                        btn.disabled = true;
-                        btn.className += 'bg-[#121316] border border-white/[0.04] text-[#454952] cursor-not-allowed';
-                        btn.innerHTML = `
-                            <span class="font-medium tabular-nums">${time}</span>
-                            <span class="text-[11px] uppercase tracking-wider text-[#454952]">No disponible</span>
-                        `;
                     } else {
                         btn.className += 'bg-[#141518] hover:bg-[#1b1d22] border border-white/[0.08] hover:border-white/20 text-[#f7f8f8] cursor-pointer group';
                         btn.onclick = () => reservarTurno(time, btn);
@@ -449,7 +467,11 @@
             const fechaActual = datePicker.value;
 
             const turnoExistente = localStorage.getItem('miTurnoHora');
-            if (turnoExistente) {
+            const fechaTurnoExistente = localStorage.getItem('miTurnoFecha');
+            if (turnoExistente && fechaTurnoExistente && esTurnoVencido(fechaTurnoExistente, turnoExistente)) {
+                limpiarTurnoLocal();
+                mostrarMiTurno();
+            } else if (turnoExistente) {
                 alert(`Ya tenés un turno reservado a las ${turnoExistente} para este día. Cancelalo primero si querés cambiar de horario.`);
                 return;
             }
@@ -527,6 +549,7 @@
                     renderButtons();
                 } else {
                     alert(data.error || "Hubo un error al cancelar el turno.");
+                    renderButtons();
                 }
             } catch (error) {
                 alert("Error de conexión al intentar cancelar.");
