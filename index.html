@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Leo Barber — Reserva de Turnos</title>
     <meta name="color-scheme" content="dark">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1012'/%3E%3Ccircle cx='20' cy='46' r='7' fill='none' stroke='%23f7f8f8' stroke-width='4'/%3E%3Ccircle cx='44' cy='46' r='7' fill='none' stroke='%23f7f8f8' stroke-width='4'/%3E%3Cline x1='25' y1='41' x2='46' y2='14' stroke='%23f7f8f8' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='39' y1='41' x2='18' y2='14' stroke='%23f7f8f8' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +16,25 @@
             background-color: #08090a;
             color: #f7f8f8;
             -webkit-font-smoothing: antialiased;
+            position: relative;
         }
+
+        /* Patrón de barbería sutil con superposición oscura */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(to bottom, rgba(8, 9, 10, 0.55), rgba(8, 9, 10, 0.85)),
+                url('./descarga.jpg');
+            background-repeat: no-repeat, repeat;
+            background-size: 100% 100%, 360px auto;
+            background-position: center, top left;
+            opacity: 0.35;
+        }
+
         ::-webkit-scrollbar { width: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
@@ -74,7 +93,7 @@
     </header>
 
     <!-- Contenedor Principal -->
-    <main class="flex-1 w-full max-w-md mx-auto px-5 py-7 flex flex-col">
+    <main class="relative z-10 flex-1 w-full max-w-md mx-auto px-5 py-7 flex flex-col">
 
         <!-- Cabecera Editorial -->
         <div class="mb-6">
