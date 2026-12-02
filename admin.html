@@ -363,6 +363,14 @@
             };
         }
 
+        function tieneHorariosVigentes(fecha) {
+            if (!fecha) return false;
+            const ahoraArg = obtenerAhoraArgentina();
+            if (fecha > ahoraArg.fecha) return true;
+            if (fecha < ahoraArg.fecha) return false;
+            return HORARIOS_VALIDOS.some(hora => hora > ahoraArg.hora);
+        }
+
         function formatearFechaLegible(fechaISO) {
             const [year, month, day] = fechaISO.split('-');
             const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -456,6 +464,7 @@
             const blockDateInput = document.getElementById('blockDateInput');
             blockDateInput.value = hoyArg;
             blockDateInput.min = hoyArg;
+            blockDateInput.addEventListener('change', actualizarEstadoBotonBloquearDia);
 
             const blockSlotDateInput = document.getElementById('blockSlotDateInput');
             blockSlotDateInput.value = hoyArg;
@@ -473,6 +482,7 @@
                 });
             }
 
+            actualizarEstadoBotonBloquearDia();
             renderizarSelectorHorariosBloqueo();
             cargarConfiguracionAdmin();
             cargarTurnosAdmin();
@@ -492,6 +502,7 @@
                 horariosBloqueadosActuales = Array.isArray(config.blockedSlots) ? config.blockedSlots : [];
 
                 renderizarDiasBloqueados();
+                actualizarEstadoBotonBloquearDia();
                 renderizarSelectorHorariosBloqueo();
                 renderizarHorariosBloqueados();
                 actualizarBannerDiaBloqueado();
@@ -549,6 +560,25 @@
         });
 
         // 4. BLOQUEAR Y DESBLOQUEAR DÍAS
+        function actualizarEstadoBotonBloquearDia() {
+            const input = document.getElementById('blockDateInput');
+            const btn = document.getElementById('blockDateBtn');
+            if (!input || !btn) return;
+
+            const fecha = input.value;
+            const vigentes = tieneHorariosVigentes(fecha);
+
+            if (!vigentes) {
+                btn.disabled = true;
+                btn.className = 'bg-white/[0.04] text-[#555a64] border border-white/[0.08] font-medium rounded-lg px-4 py-2 text-xs shrink-0 cursor-not-allowed';
+                btn.textContent = 'Horarios expirados';
+            } else {
+                btn.disabled = false;
+                btn.className = 'bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 font-medium rounded-lg px-4 py-2 text-xs transition shrink-0 cursor-pointer';
+                btn.textContent = 'Bloquear día';
+            }
+        }
+
         function renderizarDiasBloqueados() {
             const listaEl = document.getElementById('blockedDatesList');
             if (!listaEl) return;
@@ -611,6 +641,12 @@
 
             if (!fecha) return;
 
+            if (!tieneHorariosVigentes(fecha)) {
+                alert('No se puede bloquear este día porque todos sus horarios ya expiraron.');
+                actualizarEstadoBotonBloquearDia();
+                return;
+            }
+
             if (diasBloqueadosActuales.includes(fecha)) {
                 alert('Ese día ya se encuentra bloqueado.');
                 return;
@@ -660,8 +696,7 @@
             } catch (error) {
                 alert('Error de conexión al intentar bloquear el día.');
             } finally {
-                btn.disabled = false;
-                btn.textContent = 'Bloquear día';
+                actualizarEstadoBotonBloquearDia();
             }
         });
 
@@ -714,15 +749,28 @@
             if (!grid || !fechaInput) return;
 
             const fechaSeleccionada = fechaInput.value;
+            const ahoraArg = obtenerAhoraArgentina();
+            const diaSinHorariosVigentes = !tieneHorariosVigentes(fechaSeleccionada);
             const diaCompletoBloqueado = diasBloqueadosActuales.includes(fechaSeleccionada);
 
-            if (diaCompletoBloqueado) {
+            if (diaSinHorariosVigentes || diaCompletoBloqueado) {
                 horariosSeleccionadosParaBloquear.clear();
+            } else {
+                for (const h of Array.from(horariosSeleccionadosParaBloquear)) {
+                    if (fechaSeleccionada < ahoraArg.fecha || (fechaSeleccionada === ahoraArg.fecha && h <= ahoraArg.hora)) {
+                        horariosSeleccionadosParaBloquear.delete(h);
+                    }
+                }
             }
 
+            const bloqueadoGlobal = diaSinHorariosVigentes || diaCompletoBloqueado;
+
             if (submitBtn) {
-                submitBtn.disabled = diaCompletoBloqueado;
-                if (diaCompletoBloqueado) {
+                submitBtn.disabled = bloqueadoGlobal;
+                if (diaSinHorariosVigentes) {
+                    submitBtn.className = 'w-full bg-white/[0.04] text-[#555a64] border border-white/[0.08] font-medium rounded-lg py-2 text-xs cursor-not-allowed';
+                    submitBtn.textContent = 'Horarios del día expirados';
+                } else if (diaCompletoBloqueado) {
                     submitBtn.className = 'w-full bg-red-500/10 text-red-400/70 border border-red-500/20 font-medium rounded-lg py-2 text-xs cursor-not-allowed';
                     submitBtn.textContent = 'Día completo bloqueado';
                 } else {
@@ -732,8 +780,8 @@
             }
 
             if (clearBtn) {
-                clearBtn.disabled = diaCompletoBloqueado;
-                clearBtn.className = diaCompletoBloqueado
+                clearBtn.disabled = bloqueadoGlobal;
+                clearBtn.className = bloqueadoGlobal
                     ? 'text-[11px] text-[#555a64] cursor-not-allowed'
                     : 'text-[11px] text-[#8a8f98] hover:text-[#f7f8f8] transition cursor-pointer';
             }
@@ -747,27 +795,32 @@
             grid.innerHTML = '';
 
             HORARIOS_VALIDOS.forEach(hora => {
+                const horarioExpirado =
+                    fechaSeleccionada < ahoraArg.fecha ||
+                    (fechaSeleccionada === ahoraArg.fecha && hora <= ahoraArg.hora);
                 const yaBloqueado = diaCompletoBloqueado || bloqueadosEnFecha.has(hora);
-                const seleccionado = !yaBloqueado && horariosSeleccionadosParaBloquear.has(hora);
+                const seleccionado = !horarioExpirado && !yaBloqueado && horariosSeleccionadosParaBloquear.has(hora);
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.textContent = diaCompletoBloqueado
-                    ? `${hora} · Cerrado`
-                    : yaBloqueado
-                        ? `${hora} · Bloq.`
-                        : `${hora} hs`;
 
-                if (yaBloqueado) {
+                if (horarioExpirado) {
                     btn.disabled = true;
+                    btn.textContent = `${hora} · Expirado`;
+                    btn.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium tabular-nums bg-[#121316] border border-white/[0.04] text-[#454952] cursor-not-allowed';
+                } else if (yaBloqueado) {
+                    btn.disabled = true;
+                    btn.textContent = diaCompletoBloqueado ? `${hora} · Cerrado` : `${hora} · Bloq.`;
                     btn.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium tabular-nums bg-red-500/10 border border-red-500/25 text-red-400/80 cursor-not-allowed';
                 } else if (seleccionado) {
+                    btn.textContent = `${hora} hs`;
                     btn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold tabular-nums bg-red-500/20 border border-red-400 text-red-200 transition cursor-pointer';
                     btn.addEventListener('click', () => {
                         horariosSeleccionadosParaBloquear.delete(hora);
                         renderizarSelectorHorariosBloqueo();
                     });
                 } else {
+                    btn.textContent = `${hora} hs`;
                     btn.className = 'py-1.5 px-2 rounded-lg text-xs font-medium tabular-nums bg-[#141518] hover:bg-[#1b1d22] border border-white/[0.08] text-[#8a8f98] hover:text-[#f7f8f8] transition cursor-pointer';
                     btn.addEventListener('click', () => {
                         horariosSeleccionadosParaBloquear.add(hora);
@@ -827,6 +880,11 @@
             const times = Array.from(horariosSeleccionadosParaBloquear).sort();
 
             if (!fecha) return;
+            if (!tieneHorariosVigentes(fecha)) {
+                alert('No se pueden bloquear horarios de este día porque ya expiraron.');
+                renderizarSelectorHorariosBloqueo();
+                return;
+            }
             if (diasBloqueadosActuales.includes(fecha)) {
                 alert('Este día ya está bloqueado por completo (Local cerrado).');
                 return;
@@ -875,13 +933,11 @@
 
                 horariosBloqueadosActuales = Array.isArray(data.blockedSlots) ? data.blockedSlots : [];
                 horariosSeleccionadosParaBloquear.clear();
-                renderizarSelectorHorariosBloqueo();
                 renderizarHorariosBloqueados();
             } catch (error) {
                 alert('Error de conexión al intentar bloquear los horarios.');
             } finally {
-                btn.disabled = false;
-                btn.textContent = 'Bloquear horarios seleccionados';
+                renderizarSelectorHorariosBloqueo();
             }
         });
 
