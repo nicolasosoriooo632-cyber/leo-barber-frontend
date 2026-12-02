@@ -183,6 +183,47 @@
                 </div>
             </div>
 
+            <!-- BLOQUE B2: BLOQUEO DE HORARIOS ESPECÍFICOS -->
+            <div class="bg-[#0f1012] border border-white/[0.08] rounded-2xl p-5 flex flex-col gap-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
+                <div>
+                    <p class="text-[11px] font-mono uppercase tracking-wider text-[#8a8f98]">Franjas puntuales</p>
+                    <h2 class="text-sm font-semibold text-[#f7f8f8] mt-0.5">Bloquear horarios específicos</h2>
+                </div>
+
+                <form id="blockSlotsForm" class="flex flex-col gap-3 min-w-0">
+                    <div class="flex flex-col gap-1.5 min-w-0">
+                        <label for="blockSlotDateInput" class="text-xs font-medium text-[#8a8f98]">Fecha a configurar</label>
+                        <div class="w-full overflow-hidden rounded-lg bg-[#141518] border border-white/[0.08] focus-within:border-white/25 transition">
+                            <input type="date" id="blockSlotDateInput" required
+                                class="w-full max-w-full min-w-0 block bg-transparent text-[#f7f8f8] px-3.5 py-2 text-sm [color-scheme:dark] focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-[#8a8f98]">Seleccioná uno o varios horarios</span>
+                            <button type="button" id="clearSelectedSlotsBtn" class="text-[11px] text-[#8a8f98] hover:text-[#f7f8f8] transition cursor-pointer">
+                                Limpiar selección
+                            </button>
+                        </div>
+                        <div id="blockSlotsSelectorGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5"></div>
+                    </div>
+
+                    <button id="blockSlotsBtn" type="submit"
+                        class="w-full bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 font-medium rounded-lg py-2 text-xs transition cursor-pointer">
+                        Bloquear horarios seleccionados
+                    </button>
+                </form>
+
+                <!-- Lista de horarios específicos actualmente bloqueados -->
+                <div class="flex flex-col gap-2">
+                    <span class="text-xs font-medium text-[#8a8f98]">Horarios bloqueados actualmente</span>
+                    <div id="blockedSlotsList" class="flex flex-col gap-1.5 max-h-[180px] overflow-y-auto pr-1">
+                        <p class="text-xs text-[#555a64]">No hay horarios específicos bloqueados.</p>
+                    </div>
+                </div>
+            </div>
+
             <!-- BLOQUE C: AGENDA DE TURNOS -->
             <div class="bg-[#0f1012] border border-white/[0.08] rounded-2xl p-5 flex flex-col gap-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
 
@@ -282,6 +323,8 @@
 
         let turnosActualesDelDia = [];
         let diasBloqueadosActuales = [];
+        let horariosBloqueadosActuales = [];
+        let horariosSeleccionadosParaBloquear = new Set();
         let turnoEnEdicion = null;
 
         // Fecha actual en Argentina (UTC-3)
@@ -414,11 +457,28 @@
             blockDateInput.value = hoyArg;
             blockDateInput.min = hoyArg;
 
+            const blockSlotDateInput = document.getElementById('blockSlotDateInput');
+            blockSlotDateInput.value = hoyArg;
+            blockSlotDateInput.min = hoyArg;
+            blockSlotDateInput.addEventListener('change', () => {
+                horariosSeleccionadosParaBloquear.clear();
+                renderizarSelectorHorariosBloqueo();
+            });
+
+            const clearBtn = document.getElementById('clearSelectedSlotsBtn');
+            if (clearBtn) {
+                clearBtn.addEventListener('click', () => {
+                    horariosSeleccionadosParaBloquear.clear();
+                    renderizarSelectorHorariosBloqueo();
+                });
+            }
+
+            renderizarSelectorHorariosBloqueo();
             cargarConfiguracionAdmin();
             cargarTurnosAdmin();
         }
 
-        // 3. CARGAR Y GUARDAR SERVICIO / PRECIO / DÍAS BLOQUEADOS
+        // 3. CARGAR Y GUARDAR SERVICIO / PRECIO / DÍAS Y HORARIOS BLOQUEADOS
         async function cargarConfiguracionAdmin() {
             try {
                 const res = await fetch(`${BACKEND_URL}/api/config`);
@@ -429,7 +489,11 @@
                 document.getElementById('configPrice').value = config.price ?? 15000;
 
                 diasBloqueadosActuales = Array.isArray(config.blockedDates) ? config.blockedDates : [];
+                horariosBloqueadosActuales = Array.isArray(config.blockedSlots) ? config.blockedSlots : [];
+
                 renderizarDiasBloqueados();
+                renderizarSelectorHorariosBloqueo();
+                renderizarHorariosBloqueados();
                 actualizarBannerDiaBloqueado();
             } catch (error) {
                 // Mantiene estado por defecto si falla la carga inicial
@@ -639,6 +703,188 @@
             }
         }
 
+        // 4B. BLOQUEAR Y HABILITAR HORARIOS ESPECÍFICOS
+        function renderizarSelectorHorariosBloqueo() {
+            const grid = document.getElementById('blockSlotsSelectorGrid');
+            const fechaInput = document.getElementById('blockSlotDateInput');
+            if (!grid || !fechaInput) return;
+
+            const fechaSeleccionada = fechaInput.value;
+            const bloqueadosEnFecha = new Set(
+                horariosBloqueadosActuales
+                    .filter(item => item.date === fechaSeleccionada)
+                    .map(item => item.time)
+            );
+
+            grid.innerHTML = '';
+
+            HORARIOS_VALIDOS.forEach(hora => {
+                const yaBloqueado = bloqueadosEnFecha.has(hora);
+                const seleccionado = horariosSeleccionadosParaBloquear.has(hora);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = yaBloqueado ? `${hora} · Bloq.` : `${hora} hs`;
+
+                if (yaBloqueado) {
+                    btn.disabled = true;
+                    btn.className = 'py-1.5 px-2 rounded-lg text-[11px] font-medium tabular-nums bg-red-500/10 border border-red-500/25 text-red-400/80 cursor-not-allowed';
+                } else if (seleccionado) {
+                    btn.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold tabular-nums bg-red-500/20 border border-red-400 text-red-200 transition cursor-pointer';
+                    btn.addEventListener('click', () => {
+                        horariosSeleccionadosParaBloquear.delete(hora);
+                        renderizarSelectorHorariosBloqueo();
+                    });
+                } else {
+                    btn.className = 'py-1.5 px-2 rounded-lg text-xs font-medium tabular-nums bg-[#141518] hover:bg-[#1b1d22] border border-white/[0.08] text-[#8a8f98] hover:text-[#f7f8f8] transition cursor-pointer';
+                    btn.addEventListener('click', () => {
+                        horariosSeleccionadosParaBloquear.add(hora);
+                        renderizarSelectorHorariosBloqueo();
+                    });
+                }
+
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderizarHorariosBloqueados() {
+            const listaEl = document.getElementById('blockedSlotsList');
+            if (!listaEl) return;
+
+            listaEl.innerHTML = '';
+
+            if (horariosBloqueadosActuales.length === 0) {
+                listaEl.innerHTML = '<p class="text-xs text-[#555a64]">No hay horarios específicos bloqueados.</p>';
+                return;
+            }
+
+            horariosBloqueadosActuales.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-[#141518] border border-white/[0.08] rounded-lg px-3 py-2';
+
+                const info = document.createElement('div');
+                info.className = 'flex items-center gap-2';
+
+                const dot = document.createElement('span');
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-red-400';
+
+                const text = document.createElement('span');
+                text.className = 'text-xs font-medium text-[#f7f8f8] tabular-nums';
+                text.textContent = `${formatearFechaLegible(item.date)} · ${item.time} hs`;
+
+                info.appendChild(dot);
+                info.appendChild(text);
+
+                const unblockBtn = document.createElement('button');
+                unblockBtn.type = 'button';
+                unblockBtn.className = 'text-[11px] font-medium text-[#8a8f98] hover:text-[#f7f8f8] bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] px-2.5 py-1 rounded transition cursor-pointer';
+                unblockBtn.textContent = 'Habilitar';
+                unblockBtn.addEventListener('click', () => desbloquearHorarioEspecifico(item.date, item.time));
+
+                row.appendChild(info);
+                row.appendChild(unblockBtn);
+                listaEl.appendChild(row);
+            });
+        }
+
+        document.getElementById('blockSlotsForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const dateInput = document.getElementById('blockSlotDateInput');
+            const btn = document.getElementById('blockSlotsBtn');
+            const fecha = dateInput.value;
+            const times = Array.from(horariosSeleccionadosParaBloquear).sort();
+
+            if (!fecha) return;
+            if (times.length === 0) {
+                alert('Seleccioná al menos un horario para bloquear.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Bloqueando horarios...';
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/admin/horarios-bloqueados`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': getAdminPassword()
+                    },
+                    body: JSON.stringify({ date: fecha, times })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 401) {
+                    alert('Sesión expirada. Ingresá nuevamente.');
+                    cerrarSesionAdmin();
+                    return;
+                }
+
+                if (res.status === 409) {
+                    alert(data.error || 'Uno o más horarios seleccionados ya tienen turnos agendados.');
+                    const adminDate = document.getElementById('admin-date');
+                    if (adminDate && adminDate.value !== fecha) {
+                        adminDate.value = fecha;
+                        actualizarBannerDiaBloqueado();
+                        cargarTurnosAdmin();
+                    }
+                    return;
+                }
+
+                if (!res.ok) {
+                    alert(data.error || 'No se pudieron bloquear los horarios.');
+                    return;
+                }
+
+                horariosBloqueadosActuales = Array.isArray(data.blockedSlots) ? data.blockedSlots : [];
+                horariosSeleccionadosParaBloquear.clear();
+                renderizarSelectorHorariosBloqueo();
+                renderizarHorariosBloqueados();
+            } catch (error) {
+                alert('Error de conexión al intentar bloquear los horarios.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Bloquear horarios seleccionados';
+            }
+        });
+
+        async function desbloquearHorarioEspecifico(fecha, hora) {
+            if (!confirm(`¿Querés volver a habilitar el horario ${hora} hs del ${formatearFechaLegible(fecha)}?`)) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/admin/horarios-bloqueados`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': getAdminPassword()
+                    },
+                    body: JSON.stringify({ date: fecha, time: hora })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 401) {
+                    alert('Sesión expirada. Ingresá nuevamente.');
+                    cerrarSesionAdmin();
+                    return;
+                }
+
+                if (!res.ok) {
+                    alert(data.error || 'No se pudo habilitar el horario.');
+                    return;
+                }
+
+                horariosBloqueadosActuales = Array.isArray(data.blockedSlots) ? data.blockedSlots : [];
+                renderizarSelectorHorariosBloqueo();
+                renderizarHorariosBloqueados();
+            } catch (error) {
+                alert('Error de conexión al intentar habilitar el horario.');
+            }
+        }
+
         // 5. CARGAR TURNOS DEL DÍA (Ruta protegida)
         async function cargarTurnosAdmin() {
             const adminDate = document.getElementById('admin-date');
@@ -756,6 +1002,12 @@
             const select = document.getElementById('modalNuevoHorario');
             select.innerHTML = '';
 
+            const bloqueadosEnFecha = new Set(
+                horariosBloqueadosActuales
+                    .filter(item => item.date === fechaSeleccionada)
+                    .map(item => item.time)
+            );
+
             HORARIOS_VALIDOS.forEach(hora => {
                 const option = document.createElement('option');
                 option.value = hora;
@@ -769,9 +1021,14 @@
                     t => t.time === hora && (!turnoEnEdicion || t.id !== turnoEnEdicion.id)
                 );
 
+                const estaBloqueado = bloqueadosEnFecha.has(hora);
+
                 if (esTurnoActual) {
                     option.textContent = `${hora} hs (Actual)`;
                     option.selected = true;
+                } else if (estaBloqueado) {
+                    option.textContent = `${hora} hs (Bloqueado)`;
+                    option.disabled = true;
                 } else if (ocupadoPorOtro) {
                     option.textContent = `${hora} hs (Ocupado — ${ocupadoPorOtro.clientName})`;
                 } else {
