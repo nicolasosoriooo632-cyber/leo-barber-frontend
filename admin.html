@@ -224,6 +224,59 @@
                 </div>
             </div>
 
+            <!-- BLOQUE C1: AGENDAR TURNO MANUALMENTE -->
+            <form id="manualBookingForm" class="bg-[#0f1012] border border-white/[0.08] rounded-2xl p-5 flex flex-col gap-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-[11px] font-mono uppercase tracking-wider text-[#8a8f98]">Reserva directa</p>
+                        <h2 class="text-sm font-semibold text-[#f7f8f8] mt-0.5">Agendar turno manualmente</h2>
+                    </div>
+                    <span id="manualBookingStatusBadge" class="hidden text-[11px] font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-md">
+                        Turno agendado
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="manualClientName" class="text-xs font-medium text-[#8a8f98]">Nombre del cliente</label>
+                        <input type="text" id="manualClientName" required minlength="2" maxlength="80" placeholder="Ej. Martín Gómez"
+                            class="w-full bg-[#141518] border border-white/[0.08] focus:border-white/25 text-[#f7f8f8] placeholder-[#555a64] rounded-lg px-3 py-2 text-sm transition focus:outline-none">
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label for="manualClientEmail" class="text-xs font-medium text-[#8a8f98]">Correo / Gmail del cliente</label>
+                        <input type="email" id="manualClientEmail" required maxlength="120" placeholder="cliente@gmail.com"
+                            class="w-full bg-[#141518] border border-white/[0.08] focus:border-white/25 text-[#f7f8f8] placeholder-[#555a64] rounded-lg px-3 py-2 text-sm transition focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+                    <div class="flex flex-col gap-1.5 min-w-0">
+                        <label for="manualBookingDateInput" class="text-xs font-medium text-[#8a8f98]">Fecha</label>
+                        <div class="w-full overflow-hidden rounded-lg bg-[#141518] border border-white/[0.08] focus-within:border-white/25 transition">
+                            <input type="date" id="manualBookingDateInput" required
+                                class="w-full max-w-full min-w-0 block bg-transparent text-[#f7f8f8] px-3 py-2 text-sm [color-scheme:dark] focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label for="manualBookingTimeSelect" class="text-xs font-medium text-[#8a8f98]">Horario</label>
+                        <select id="manualBookingTimeSelect" required
+                            class="w-full bg-[#141518] border border-white/[0.08] focus:border-white/25 text-[#f7f8f8] rounded-lg px-3 py-2 text-sm tabular-nums transition focus:outline-none">
+                        </select>
+                    </div>
+                </div>
+
+                <div id="manualBookingBlockedWarning" class="hidden bg-red-500/10 border border-red-500/25 rounded-lg px-3 py-2 text-xs text-red-300">
+                    Este día está bloqueado (Local cerrado). Habilitalo primero o elegí otra fecha.
+                </div>
+
+                <button id="manualBookingSubmitBtn" type="submit"
+                    class="w-full bg-[#f7f8f8] hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed text-[#08090a] font-medium rounded-lg py-2.5 text-xs transition shadow-sm cursor-pointer">
+                    Confirmar y agendar turno
+                </button>
+            </form>
+
             <!-- BLOQUE C: AGENDA DE TURNOS -->
             <div class="bg-[#0f1012] border border-white/[0.08] rounded-2xl p-5 flex flex-col gap-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
 
@@ -387,6 +440,29 @@
             window.location.reload();
         }
 
+        // Sincronización automática entre todos los calendarios principales del panel
+        function sincronizarFechaPanel(nuevaFecha) {
+            if (!nuevaFecha) return;
+
+            const adminDate = document.getElementById('admin-date');
+            const blockDateInput = document.getElementById('blockDateInput');
+            const blockSlotDateInput = document.getElementById('blockSlotDateInput');
+            const manualBookingDateInput = document.getElementById('manualBookingDateInput');
+
+            if (adminDate) adminDate.value = nuevaFecha;
+            if (blockDateInput) blockDateInput.value = nuevaFecha;
+            if (blockSlotDateInput) blockSlotDateInput.value = nuevaFecha;
+            if (manualBookingDateInput) manualBookingDateInput.value = nuevaFecha;
+
+            horariosSeleccionadosParaBloquear.clear();
+
+            actualizarEstadoBotonBloquearDia();
+            renderizarSelectorHorariosBloqueo();
+            actualizarBannerDiaBloqueado();
+            actualizarHorariosReservaManual(true);
+            cargarTurnosAdmin();
+        }
+
         // 1. ARRANQUE AUTOMÁTICO
         document.addEventListener('DOMContentLoaded', function() {
             const logoutBtn = document.getElementById('adminLogoutBtn');
@@ -456,23 +532,22 @@
 
             const adminDate = document.getElementById('admin-date');
             adminDate.value = hoyArg;
-            adminDate.addEventListener('change', () => {
-                actualizarBannerDiaBloqueado();
-                cargarTurnosAdmin();
-            });
+            adminDate.addEventListener('change', () => sincronizarFechaPanel(adminDate.value));
 
             const blockDateInput = document.getElementById('blockDateInput');
             blockDateInput.value = hoyArg;
             blockDateInput.min = hoyArg;
-            blockDateInput.addEventListener('change', actualizarEstadoBotonBloquearDia);
+            blockDateInput.addEventListener('change', () => sincronizarFechaPanel(blockDateInput.value));
 
             const blockSlotDateInput = document.getElementById('blockSlotDateInput');
             blockSlotDateInput.value = hoyArg;
             blockSlotDateInput.min = hoyArg;
-            blockSlotDateInput.addEventListener('change', () => {
-                horariosSeleccionadosParaBloquear.clear();
-                renderizarSelectorHorariosBloqueo();
-            });
+            blockSlotDateInput.addEventListener('change', () => sincronizarFechaPanel(blockSlotDateInput.value));
+
+            const manualBookingDateInput = document.getElementById('manualBookingDateInput');
+            manualBookingDateInput.value = hoyArg;
+            manualBookingDateInput.min = hoyArg;
+            manualBookingDateInput.addEventListener('change', () => sincronizarFechaPanel(manualBookingDateInput.value));
 
             const clearBtn = document.getElementById('clearSelectedSlotsBtn');
             if (clearBtn) {
@@ -484,6 +559,7 @@
 
             actualizarEstadoBotonBloquearDia();
             renderizarSelectorHorariosBloqueo();
+            actualizarHorariosReservaManual(true);
             cargarConfiguracionAdmin();
             cargarTurnosAdmin();
         }
@@ -506,6 +582,7 @@
                 renderizarSelectorHorariosBloqueo();
                 renderizarHorariosBloqueados();
                 actualizarBannerDiaBloqueado();
+                actualizarHorariosReservaManual(false);
             } catch (error) {
                 // Mantiene estado por defecto si falla la carga inicial
             }
@@ -675,12 +752,7 @@
 
                 if (res.status === 409) {
                     alert(data.error || 'No se puede bloquear este día porque tiene turnos agendados. Debés borrar los turnos primero antes de bloquear el día.');
-                    const adminDate = document.getElementById('admin-date');
-                    if (adminDate && adminDate.value !== fecha) {
-                        adminDate.value = fecha;
-                        actualizarBannerDiaBloqueado();
-                        cargarTurnosAdmin();
-                    }
+                    sincronizarFechaPanel(fecha);
                     return;
                 }
 
@@ -693,6 +765,7 @@
                 renderizarDiasBloqueados();
                 renderizarSelectorHorariosBloqueo();
                 actualizarBannerDiaBloqueado();
+                actualizarHorariosReservaManual(false);
             } catch (error) {
                 alert('Error de conexión al intentar bloquear el día.');
             } finally {
@@ -728,6 +801,7 @@
                 renderizarDiasBloqueados();
                 renderizarSelectorHorariosBloqueo();
                 actualizarBannerDiaBloqueado();
+                actualizarHorariosReservaManual(false);
             } catch (error) {
                 alert('Error de conexión al intentar habilitar el día.');
             }
@@ -917,12 +991,7 @@
 
                 if (res.status === 409) {
                     alert(data.error || 'Uno o más horarios seleccionados ya tienen turnos agendados.');
-                    const adminDate = document.getElementById('admin-date');
-                    if (adminDate && adminDate.value !== fecha) {
-                        adminDate.value = fecha;
-                        actualizarBannerDiaBloqueado();
-                        cargarTurnosAdmin();
-                    }
+                    sincronizarFechaPanel(fecha);
                     return;
                 }
 
@@ -934,6 +1003,7 @@
                 horariosBloqueadosActuales = Array.isArray(data.blockedSlots) ? data.blockedSlots : [];
                 horariosSeleccionadosParaBloquear.clear();
                 renderizarHorariosBloqueados();
+                actualizarHorariosReservaManual(false);
             } catch (error) {
                 alert('Error de conexión al intentar bloquear los horarios.');
             } finally {
@@ -972,10 +1042,212 @@
                 horariosBloqueadosActuales = Array.isArray(data.blockedSlots) ? data.blockedSlots : [];
                 renderizarSelectorHorariosBloqueo();
                 renderizarHorariosBloqueados();
+                actualizarHorariosReservaManual(false);
             } catch (error) {
                 alert('Error de conexión al intentar habilitar el horario.');
             }
         }
+
+        // 4C. RESERVA MANUAL DE TURNOS DESDE EL PANEL
+        function actualizarHorariosReservaManual(cargando = false) {
+            const fechaInput = document.getElementById('manualBookingDateInput');
+            const select = document.getElementById('manualBookingTimeSelect');
+            const submitBtn = document.getElementById('manualBookingSubmitBtn');
+            const warning = document.getElementById('manualBookingBlockedWarning');
+            if (!fechaInput || !select || !submitBtn) return;
+
+            const fechaSeleccionada = fechaInput.value;
+            const diaCompletoBloqueado = diasBloqueadosActuales.includes(fechaSeleccionada);
+            const diaSinHorariosVigentes = !tieneHorariosVigentes(fechaSeleccionada);
+
+            if (diaCompletoBloqueado) {
+                if (warning) warning.classList.remove('hidden');
+                select.disabled = true;
+                select.innerHTML = '<option value="">Día cerrado / no disponible</option>';
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Día cerrado';
+                return;
+            }
+
+            if (warning) warning.classList.add('hidden');
+
+            if (diaSinHorariosVigentes) {
+                select.disabled = true;
+                select.innerHTML = '<option value="">Horarios del día expirados</option>';
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Horarios expirados';
+                return;
+            }
+
+            if (cargando) {
+                select.disabled = true;
+                select.innerHTML = '<option value="">Consultando horarios...</option>';
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Confirmar y agendar turno';
+                return;
+            }
+
+            const valorPrevio = select.value;
+            const ahoraArg = obtenerAhoraArgentina();
+
+            const bloqueadosEnFecha = new Set(
+                horariosBloqueadosActuales
+                    .filter(item => item.date === fechaSeleccionada)
+                    .map(item => item.time)
+            );
+
+            const ocupadosPorHora = new Map(
+                turnosActualesDelDia
+                    .filter(t => t.date === fechaSeleccionada)
+                    .map(t => [t.time, t])
+            );
+
+            select.innerHTML = '';
+            let disponiblesCount = 0;
+            let valorPrevioSigueDisponible = false;
+
+            const opciones = HORARIOS_VALIDOS.map(hora => {
+                const option = document.createElement('option');
+                option.value = hora;
+
+                const horarioExpirado =
+                    fechaSeleccionada < ahoraArg.fecha ||
+                    (fechaSeleccionada === ahoraArg.fecha && hora <= ahoraArg.hora);
+                const estaBloqueado = bloqueadosEnFecha.has(hora);
+                const turnoOcupado = ocupadosPorHora.get(hora);
+
+                if (horarioExpirado) {
+                    option.textContent = `${hora} hs (Expirado)`;
+                    option.disabled = true;
+                } else if (estaBloqueado) {
+                    option.textContent = `${hora} hs (Bloqueado)`;
+                    option.disabled = true;
+                } else if (turnoOcupado) {
+                    option.textContent = `${hora} hs (Ocupado — ${turnoOcupado.clientName})`;
+                    option.disabled = true;
+                } else {
+                    option.textContent = `${hora} hs (Disponible)`;
+                    disponiblesCount += 1;
+                    if (hora === valorPrevio) {
+                        valorPrevioSigueDisponible = true;
+                    }
+                }
+
+                return option;
+            });
+
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.disabled = true;
+            placeholder.textContent = disponiblesCount > 0
+                ? `Seleccioná un horario (${disponiblesCount} disp.)`
+                : 'No hay horarios disponibles';
+            if (!valorPrevioSigueDisponible) {
+                placeholder.selected = true;
+            }
+
+            select.appendChild(placeholder);
+            opciones.forEach(opt => {
+                if (valorPrevioSigueDisponible && opt.value === valorPrevio) {
+                    opt.selected = true;
+                }
+                select.appendChild(opt);
+            });
+
+            if (disponiblesCount === 0) {
+                select.disabled = true;
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Sin horarios disponibles';
+            } else {
+                select.disabled = false;
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Confirmar y agendar turno';
+            }
+        }
+
+        document.getElementById('manualBookingForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const nameInput = document.getElementById('manualClientName');
+            const emailInput = document.getElementById('manualClientEmail');
+            const dateInput = document.getElementById('manualBookingDateInput');
+            const timeSelect = document.getElementById('manualBookingTimeSelect');
+            const submitBtn = document.getElementById('manualBookingSubmitBtn');
+            const badge = document.getElementById('manualBookingStatusBadge');
+
+            const clientName = nameInput.value.trim();
+            const email = emailInput.value.trim().toLowerCase();
+            const date = dateInput.value;
+            const time = timeSelect.value;
+
+            if (clientName.length < 2) {
+                alert('Ingresá el nombre del cliente (mínimo 2 caracteres).');
+                nameInput.focus();
+                return;
+            }
+            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                alert('Ingresá un correo electrónico válido para el cliente.');
+                emailInput.focus();
+                return;
+            }
+            if (!date || !time) {
+                alert('Seleccioná una fecha y un horario disponible.');
+                return;
+            }
+            if (diasBloqueadosActuales.includes(date)) {
+                alert('No se puede agendar en un día bloqueado.');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Agendando turno...';
+
+            try {
+                const res = await fetch(`${BACKEND_URL}/api/admin/turnos`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': getAdminPassword()
+                    },
+                    body: JSON.stringify({ clientName, email, date, time })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 401) {
+                    alert('Sesión expirada. Ingresá nuevamente.');
+                    cerrarSesionAdmin();
+                    return;
+                }
+
+                if (res.status === 409) {
+                    alert(data.error || 'Ese horario ya no está disponible.');
+                    await cargarConfiguracionAdmin();
+                    await cargarTurnosAdmin();
+                    return;
+                }
+
+                if (!res.ok) {
+                    alert(data.error || 'No se pudo agendar el turno.');
+                    return;
+                }
+
+                nameInput.value = '';
+                emailInput.value = '';
+                timeSelect.value = '';
+
+                if (badge) {
+                    badge.classList.remove('hidden');
+                    setTimeout(() => badge.classList.add('hidden'), 3000);
+                }
+
+                await cargarTurnosAdmin();
+            } catch (error) {
+                alert('Error de conexión al intentar agendar el turno.');
+            } finally {
+                actualizarHorariosReservaManual(false);
+            }
+        });
 
         // 5. CARGAR TURNOS DEL DÍA (Ruta protegida)
         async function cargarTurnosAdmin() {
@@ -988,6 +1260,7 @@
             if (!fecha) return;
 
             actualizarBannerDiaBloqueado();
+            actualizarHorariosReservaManual(true);
 
             adminTurnos.innerHTML = `
                 <div class="flex flex-col items-center justify-center py-10 gap-3">
@@ -1021,6 +1294,7 @@
                     })
                     .sort((a, b) => a.time.localeCompare(b.time));
                 turnosActualesDelDia = turnos;
+                actualizarHorariosReservaManual(false);
 
                 if (turnosCount) {
                     turnosCount.textContent = `${turnos.length} ${turnos.length === 1 ? 'turno' : 'turnos'}`;
@@ -1085,6 +1359,8 @@
                 });
 
             } catch (error) {
+                turnosActualesDelDia = [];
+                actualizarHorariosReservaManual(false);
                 adminTurnos.innerHTML = '<p class="text-red-400 text-xs text-center py-8">Error al conectar con el servidor.</p>';
             }
         }
