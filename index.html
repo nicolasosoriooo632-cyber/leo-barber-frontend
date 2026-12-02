@@ -387,6 +387,7 @@
                 }
 
                 const horasOcupadas = Array.isArray(data.ocupados) ? data.ocupados : [];
+                const horariosBloqueados = Array.isArray(data.horariosBloqueados) ? data.horariosBloqueados : [];
                 const miTurnoEnBD =
                     data.miTurno && !esTurnoVencido(data.miTurno.date, data.miTurno.time)
                         ? data.miTurno
@@ -409,12 +410,13 @@
                 HorariosDisponibles.forEach(time => {
                     const isBooked = horasOcupadas.includes(time);
                     const esHorarioPasado = esFechaPasada || (esHoy && time <= ahoraArg.hora);
+                    const estaBloqueadoHorario = horariosBloqueados.includes(time);
 
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.className = 'flex h-11 w-full items-center justify-between rounded-lg px-3.5 text-sm transition-all duration-150 ';
 
-                    if (esHorarioPasado) {
+                    if (esHorarioPasado || estaBloqueadoHorario) {
                         btn.disabled = true;
                         btn.className += 'bg-[#121316] border border-white/[0.04] text-[#454952] cursor-not-allowed';
                         btn.innerHTML = `
