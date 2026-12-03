@@ -185,7 +185,7 @@
                 <div id="slotsWrapper" class="flex flex-col gap-2">
                     <div class="flex items-center justify-between px-0.5">
                         <h3 class="text-xs font-medium text-[#8a8f98]">Horarios del día</h3>
-                        <span class="text-[11px] text-[#555a64]">Turnos de 30 min</span>
+                        <span class="text-[11px] text-[#555a64]">Turnos de 1 hora</span>
                     </div>
                     <div id="timeSlots" class="max-h-[340px] overflow-y-auto space-y-1.5 pr-1"></div>
                 </div>
@@ -208,11 +208,6 @@
         const welcomeMessage = document.getElementById('welcomeMessage');
         const serviceNameEl = document.getElementById('serviceName');
         const servicePriceEl = document.getElementById('servicePrice');
-
-        const HorariosDisponibles = [
-            "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30",
-            "16:00", "16:30", "17:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00"
-        ];
 
         // Fecha y hora actual en Argentina (UTC-3)
         function obtenerAhoraArgentina() {
@@ -386,8 +381,9 @@
                     return;
                 }
 
+                // Los horarios del día los define el servidor (horario base u horario propio de la fecha)
+                const horarios = Array.isArray(data.horarios) ? data.horarios : [];
                 const horasOcupadas = Array.isArray(data.ocupados) ? data.ocupados : [];
-                const horariosBloqueados = Array.isArray(data.horariosBloqueados) ? data.horariosBloqueados : [];
                 const miTurnoEnBD =
                     data.miTurno && !esTurnoVencido(data.miTurno.date, data.miTurno.time)
                         ? data.miTurno
@@ -407,16 +403,21 @@
                 const esFechaPasada = fechaActual < ahoraArg.fecha;
 
                 timeSlots.innerHTML = '';
-                HorariosDisponibles.forEach(time => {
+
+                if (horarios.length === 0) {
+                    timeSlots.innerHTML = '<p class="text-[#8a8f98] text-center py-6 text-xs">No hay horarios disponibles para esta fecha.</p>';
+                    return;
+                }
+
+                horarios.forEach(time => {
                     const isBooked = horasOcupadas.includes(time);
                     const esHorarioPasado = esFechaPasada || (esHoy && time <= ahoraArg.hora);
-                    const estaBloqueadoHorario = horariosBloqueados.includes(time);
 
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.className = 'flex h-11 w-full items-center justify-between rounded-lg px-3.5 text-sm transition-all duration-150 ';
 
-                    if (esHorarioPasado || estaBloqueadoHorario) {
+                    if (esHorarioPasado) {
                         btn.disabled = true;
                         btn.className += 'bg-[#121316] border border-white/[0.04] text-[#454952] cursor-not-allowed';
                         btn.innerHTML = `
